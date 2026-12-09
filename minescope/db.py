@@ -1,6 +1,7 @@
 """SQLite: схема і допоміжні функції."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -163,11 +164,39 @@ def init() -> None:
         recompute_relevance(full=True)
     ver = c.execute("SELECT value FROM settings WHERE key = 'classifier_version'").fetchone()
     if not ver or str(ver[0]) != str(CLASSIFIER_VERSION):
-        reclassify_all()
-        recompute_relevance(full=True)  # правила релевантності теж могли змінитися
+        apply_niche()  # правила категорій і релевантності могли змінитися
         with conn() as cc:
             cc.execute("INSERT INTO settings(key, value) VALUES('classifier_version', ?) "
                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (str(CLASSIFIER_VERSION),))
+    elif niche_outdated():
+        apply_niche()
+
+
+def _niche_signature() -> str:
+    """Відбиток активної ніші: змінився — категорії й релевантність треба перерахувати."""
+    from . import niches
+    p = niches.active()
+    raw = jdump([p["key"], p["match"], p.get("exclude"), p.get("vocab"), p.get("categories"), sorted(p.get("extra_categories") or {})])
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def niche_outdated() -> bool:
+    r = get().execute("SELECT value FROM settings WHERE key = 'classified_niche'").fetchone()
+    return not r or r[0] != _niche_signature()
+
+
+def apply_niche() -> dict:
+    """Після зміни ніші: нові категорії і нове «своє/чуже» для всіх відео в базі.
+
+    Відео інших ніш з бази не видаляються — вони просто не потрапляють у статистику,
+    тож при поверненні до попередньої ніші дані знову зʼявляться.
+    """
+    n = reclassify_all()
+    rel = recompute_relevance(full=True)
+    with conn() as cc:
+        cc.execute("INSERT INTO settings(key, value) VALUES('classified_niche', ?) "
+                   "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (_niche_signature(),))
+    return {"reclassified": n, **rel}
 
 
 def reclassify_all() -> int:

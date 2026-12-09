@@ -24,7 +24,7 @@ from starlette.responses import FileResponse, JSONResponse, Response, StreamingR
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import __version__, analyze, collector, db, jobs, llm, media, stats, transcribe, youtube
+from . import __version__, analyze, collector, db, jobs, llm, media, niches, stats, transcribe, youtube
 from .classify import LANG_LABELS, categories_meta
 from .config import DEFAULT_SETTINGS, MEDIA_DIR, UPLOAD_DIR, WEB_DIR, get_settings, save_settings
 
@@ -99,6 +99,19 @@ def _start_collect(depth: str | None = None) -> jobs.Job:
         finally:
             stats.clear_cache()
     return jobs.start("collect", fn, "Оновлення даних", exclusive=True)
+
+
+def _start_niche_switch() -> jobs.Job:
+    """Перерахунок бази під нову нішу; якщо в базі майже немає її відео — одразу збір."""
+    def fn(job):
+        job.update(10, f"Перераховую базу під нішу «{niches.active()['name']}»…")
+        res = db.apply_niche()
+        stats.clear_cache()
+        job.update(100, "Готово", f"У ніші: {res['kept']} відео, поза нішею: {res['dropped']}")
+        if res["kept"] < 1500 and not jobs.running("collect"):
+            _start_collect("normal")
+        return res
+    return jobs.start("niche", fn, "Зміна ніші", exclusive=True)
 
 
 def _scheduler():
@@ -392,8 +405,14 @@ def api_settings(req, body):
         clean = {k: v for k, v in body.items() if k in DEFAULT_SETTINGS}
         if "extra_queries" in clean and isinstance(clean["extra_queries"], str):
             clean["extra_queries"] = [x.strip() for x in clean["extra_queries"].splitlines() if x.strip()]
+        if "niche" in clean and clean["niche"] not in {p["key"] for p in niches.profiles_meta()}:
+            raise ApiError(400, "Невідома ніша")
+        if "custom_niche" in clean and not isinstance(clean["custom_niche"], dict):
+            raise ApiError(400, "Некоректна власна ніша")
         save_settings(clean)
         stats.clear_cache()
+        if ("niche" in clean or "custom_niche" in clean) and db.niche_outdated():
+            _start_niche_switch()
     s = get_settings()
     key = (s.get("youtube_api_key") or "").strip()
     s["youtube_api_key_set"] = bool(key)
