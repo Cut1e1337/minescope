@@ -5,6 +5,7 @@ import argparse
 import logging
 import logging.handlers
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -58,7 +59,7 @@ def _free_port(host: str, start: int) -> int:
 
 
 def open_ui(url: str):
-    """Відкриває інтерфейс як окреме вікно-програму (Edge/Chrome у режимі --app), інакше — у браузері."""
+    """Відкриває інтерфейс як окреме вікно-програму (Edge/Chrome/Chromium у режимі --app), інакше — у браузері."""
     cands = [
         os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
         os.path.expandvars(r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"),
@@ -66,8 +67,12 @@ def open_ui(url: str):
         os.path.expandvars(r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"),
         os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
     ]
+    if os.name != "nt":
+        mac = [f"/Applications/{n}.app/Contents/MacOS/{n}" for n in ("Google Chrome", "Microsoft Edge", "Chromium", "Brave Browser")]
+        cands = mac + [shutil.which(n) or "" for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+                                                       "microsoft-edge", "brave-browser")]
     for c in cands:
-        if os.path.exists(c):
+        if c and os.path.exists(c):
             try:
                 subprocess.Popen([c, f"--app={url}", "--window-size=1440,920"])
                 return
