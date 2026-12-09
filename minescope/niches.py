@@ -16,6 +16,7 @@ MINECRAFT: dict[str, Any] = {
     "name": "Minecraft",
     "icon": "⛏️",
     "group": "gaming",
+    "categories": "minecraft",   # набір категорій з classify.CATEGORY_SETS
     # явна ознака теми в назві, тегах, описі чи назві каналу
     "match": r"mine?craft|майнкрафт|маинкрафт|mcpe|\bmcbe\b|\bмайн[аеуі]?\b",
     # слова, які разом (2+) натякають на тему без її назви

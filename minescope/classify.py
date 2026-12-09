@@ -1,4 +1,4 @@
-"""Класифікація Minecraft-відео: ніші, мова, Shorts, музика, ознаки назви."""
+"""Класифікація відео: категорії ніші, мова, Shorts, музика, ознаки назви."""
 from __future__ import annotations
 
 import re
@@ -157,23 +157,83 @@ CATEGORIES: dict[str, dict] = {
     },
 }
 
-CLASSIFIER_VERSION = 5
+# Загальні категорії для неігрових ніш (огляди, влоги) — у кожного профілю свій набір з цього каталогу
+CATEGORIES.update({
+    "review": {
+        "label": "Огляди і розпаковки", "icon": "📦", "color": "#6366f1",
+        "re": [r"\breview", r"\bогляд", r"\bобзор", r"unbox", r"розпаков", r"распаков", r"\bhands[\s-]*on\b", r"first\s*look",
+               r"\bworth\s*it\b", r"чи\s*варто", r"стоит\s*ли", r"\btested\b", r"\brating\b", r"\branked\b", r"\btier\s*list",
+               r"\bcompar(e|ison|ing)\b", r"порівнян", r"сравнени", r"\breseña", r"\banálise\b"],
+    },
+    "vlog": {
+        "label": "Влоги і life", "icon": "📹", "color": "#f472b6",
+        "re": [r"\bv?log\b", r"\bвлог", r"day\s*in\s*(the|my)\s*life", r"день\s*з\s*(мого\s*)?життя", r"день\s*из\s*(моей\s*)?жизни",
+               r"\bmy\s*(morning|night|daily)\s*routine", r"\broutine\b", r"\bgrwm\b", r"\bget\s*ready\s*with\s*me", r"\btravel",
+               r"подорож", r"путешеств", r"\bstorytime\b", r"\bq\s*&\s*a\b", r"\bqna\b"],
+    },
+})
 
+CLASSIFIER_VERSION = 6
+
+# Порядок важливості (перша знайдена категорія стає основною). Це набір профілю Minecraft.
 PRIORITY = [
     "music", "irl", "speedrun", "horror", "news", "guide", "redstone", "hardcore", "survival", "mods", "pvp",
     "animation", "streams", "facts", "roleplay", "build", "troll", "challenge", "humor",
 ]
+# інші ігри: те саме, але без редстоуну (специфіка Minecraft) і з оглядами
+GAMING_PRIORITY = [k for k in PRIORITY if k != "redstone"] + ["review"]
+# неігрові ніші: загальні формати відео
+GENERIC_PRIORITY = [
+    "music", "news", "guide", "review", "horror", "animation", "streams", "facts", "vlog", "roleplay", "troll", "challenge", "humor",
+]
+CATEGORY_SETS = {"minecraft": PRIORITY, "gaming": GAMING_PRIORITY, "generic": GENERIC_PRIORITY}
+
+# ці категорії надто «шумні» в тегах/описах — рахуємо їх лише за назвою
+_NOISY = {"challenge", "roleplay", "build", "troll", "facts", "humor", "irl", "streams", "vlog", "review"}
 
 OTHER = {"label": "Інше", "icon": "🧱", "color": "#94a3b8"}
 
-_COMPILED = {k: re.compile("|".join(f"(?:{p})" for p in v["re"]), re.IGNORECASE | re.UNICODE) for k, v in CATEGORIES.items()}
 _MUSIC_TAGS = re.compile(r"\bsongs?\b|\bparody\b|пароди|песн|пісн|music\s*video|\blyrics\b|\bклип\b|\bкліп\b|remix|ремикс|ремікс", re.I)
 _MUSIC_DESC = re.compile(r"\blyrics\s*[:\-]|текст\s*(песни|пісні)|parody\s*of|пародия\s*на|пародія\s*на|original\s*song|\bsung\s*by\b"
                          r"|\bvocals?\s*[:\-]|вокал\s*[:\-]|official\s*music\s*video|музыкальн\w*\s*клип", re.I)
 
+_cat_cache: dict[str, dict] = {}
+
+
+def _rx(patterns: list[str]) -> re.Pattern:
+    return re.compile("|".join(f"(?:{p})" for p in patterns), re.IGNORECASE | re.UNICODE)
+
+
+def niche_categories(profile: dict | None = None) -> dict:
+    """Категорії профілю: {'defs': {key: def}, 'priority': [...], 'compiled': {key: regex}}.
+
+    Профіль задає набір з каталогу (`categories`: minecraft | gaming | generic або список ключів)
+    і може додати власні категорії (`extra_categories`), які мають найвищий пріоритет.
+    """
+    from . import niches
+    p = profile or niches.active()
+    key = p["key"] + "|" + str(p.get("categories")) + "|" + ",".join(sorted((p.get("extra_categories") or {})))
+    if key in _cat_cache:
+        return _cat_cache[key]
+    base = p.get("categories") or "gaming"
+    prio = list(CATEGORY_SETS.get(base, GAMING_PRIORITY) if isinstance(base, str) else base)
+    extra = p.get("extra_categories") or {}
+    defs = {k: CATEGORIES[k] for k in prio if k in CATEGORIES}
+    defs.update(extra)
+    prio = list(extra) + [k for k in prio if k not in extra]
+    out = {"defs": defs, "priority": prio, "compiled": {k: _rx(v["re"]) for k, v in defs.items()}}
+    _cat_cache[key] = out
+    return out
+
+
+def category_def(key: str | None) -> dict:
+    """Опис категорії (назва, іконка, колір) — з активного профілю або загального каталогу."""
+    return niche_categories()["defs"].get(key or "") or CATEGORIES.get(key or "") or OTHER
+
 
 def categories_meta() -> list[dict]:
-    out = [{"key": k, "label": v["label"], "icon": v["icon"], "color": v["color"]} for k, v in CATEGORIES.items()]
+    nc = niche_categories()
+    out = [{"key": k, "label": v["label"], "icon": v["icon"], "color": v["color"]} for k, v in nc["defs"].items()]
     out.append({"key": "other", **OTHER})
     return out
 
@@ -182,14 +242,16 @@ def classify(title: str, tags=None, description: str = "", yt_category: str | No
     title = title or ""
     tag_text = " ".join(tags or [])
     desc = (description or "")[:400]
+    nc = niche_categories()
+    compiled, prio = nc["compiled"], nc["priority"]
     found: list[str] = []
     # Назва важить найбільше; теги й опис додають нішу лише якщо назва нічого не дала для цієї ніші
-    for key, rx in _COMPILED.items():
+    for key, rx in compiled.items():
         if rx.search(title):
             found.append(key)
-    for key, rx in _COMPILED.items():
-        if key in found or key in ("challenge", "roleplay", "build", "troll", "facts", "humor", "irl", "streams"):
-            continue  # ці ніші надто «шумні» в тегах/описах
+    for key, rx in compiled.items():
+        if key in found or key in _NOISY:
+            continue
         if key == "music":
             # «Music: …» в описі — це титри фонової музики, а не пісня; беремо лише пісенні ознаки
             if _MUSIC_TAGS.search(tag_text) or _MUSIC_DESC.search(desc):
@@ -197,12 +259,12 @@ def classify(title: str, tags=None, description: str = "", yt_category: str | No
             continue
         if rx.search(tag_text) or (key in ("animation", "mods", "horror") and rx.search(desc)):
             found.append(key)
-    if yt_category == "Music" and "music" not in found:
+    if yt_category == "Music" and "music" not in found and "music" in compiled:
         found.append("music")
     if not found:
         return ["other"], "other"
-    primary = next((k for k in PRIORITY if k in found), found[0])
-    ordered = [primary] + [k for k in PRIORITY if k in found and k != primary]
+    primary = next((k for k in prio if k in found), found[0])
+    ordered = [primary] + [k for k in prio if k in found and k != primary]
     return ordered, primary
 
 

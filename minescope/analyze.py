@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 from . import db, llm, media, stats, transcribe, youtube
-from .classify import CATEGORIES, LANG_LABELS, classify, detect_language, title_features, tokenize
+from .classify import LANG_LABELS, classify, detect_language, title_features, tokenize
 from .config import MEDIA_DIR, get_settings
 from .jobs import Job
 

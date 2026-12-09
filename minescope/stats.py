@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from . import db
-from .classify import CATEGORIES, LANG_LABELS, OTHER, title_features, tokenize, track_key
+from .classify import LANG_LABELS, category_def, title_features, tokenize, track_key
 from .youtube import PERIODS
 
 _cache: dict = {}
@@ -43,7 +43,7 @@ def clear_cache():
 
 
 def cat_meta(key: str) -> dict:
-    m = CATEGORIES.get(key) or OTHER
+    m = category_def(key)
     return {"key": key or "other", "label": m["label"], "icon": m["icon"], "color": m["color"]}
 
 
