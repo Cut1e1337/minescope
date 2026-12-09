@@ -7,7 +7,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from .classify import CLASSIFIER_VERSION, MC_STRONG, classify, mc_score
+from .classify import CLASSIFIER_VERSION, classify, mc_score, niche_match
 from .config import DB_PATH
 
 _local = threading.local()
@@ -140,7 +140,7 @@ def conn():
 
 
 MIGRATIONS = [
-    ("videos", "mc", "INTEGER"),               # релевантність за змістом: 2 точно, 1 схоже, 0 невідомо, -1 не Minecraft
+    ("videos", "mc", "INTEGER"),               # релевантність до активної ніші: 2 точно, 1 схоже, 0 невідомо, -1 ні
     ("videos", "is_mc", "INTEGER DEFAULT 1"),  # підсумок з урахуванням каналу; лише такі відео йдуть у статистику
 ]
 
@@ -303,10 +303,10 @@ def _mc_of(row: dict) -> int:
 
 
 def recompute_relevance(full: bool = False) -> dict:
-    """Перераховує, які відео справді про Minecraft.
+    """Перераховує, які відео справді з активної ніші.
 
-    Відео без явних ознак (mc = 0) зараховуються, якщо їхній канал — Minecraft-канал: щонайменше 2 відео
-    з явною згадкою і половина відео схожі на Minecraft, або Minecraft у назві чи описі каналу.
+    Відео без явних ознак (mc = 0) зараховуються, якщо їхній канал — канал цієї ніші: щонайменше 2 відео
+    з явною згадкою і половина відео схожі на тему, або тема в назві чи описі каналу.
     """
     c = get()
     with _write_lock:
@@ -319,7 +319,7 @@ def recompute_relevance(full: bool = False) -> dict:
             per[cid] = (n + 1, s_ + (1 if mc == 2 else 0), p_ + (1 if (mc or 0) >= 1 else 0))
         mc_channels = {cid for cid, (n, s_, p_) in per.items() if s_ >= 2 and p_ / n >= 0.5}
         for r in c.execute("SELECT id, title, description FROM channels"):
-            if MC_STRONG.search(r["title"] or "") or MC_STRONG.search((r["description"] or "")[:1500]):
+            if niche_match(r["title"] or "") or niche_match((r["description"] or "")[:1500]):
                 mc_channels.add(r["id"])
         upd = []
         kept = dropped = 0

@@ -492,52 +492,53 @@ def tokenize(title: str) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- чи це взагалі Minecraft?
-# Пошук YouTube із сортуванням за переглядами підмішує популярні відео, які не стосуються Minecraft
-# (пісні з фільмів, дитячі пісні, Roblox, MrBeast у реальному житті). Оцінюємо релевантність.
+# ---------------------------------------------------------------- чи відео взагалі з нашої ніші?
+# Пошук YouTube із сортуванням за переглядами підмішує популярні відео, які не стосуються теми
+# (пісні з фільмів, дитячі пісні, інші ігри, MrBeast у реальному житті). Оцінюємо релевантність
+# за правилами активного профілю ніші (niches.py).
 
-MC_STRONG = re.compile(r"mine?craft|майнкрафт|маинкрафт|mcpe|\bmcbe\b|\bмайн[аеуі]?\b", re.IGNORECASE)
-_MC_VOCAB = [
-    r"creeper|крипер|кріпер", r"ender\s?man|эндермен|ендермен|эндермэн", r"herobrine|херобрин|хиробрин|хіробрін",
-    r"\bnether\b|незер|нижн(ий|ем|ього) мир", r"overworld", r"ender\s?dragon|эндер[\s-]?дракон|ендер[\s-]?дракон|дракон[а-яі]* (края|енду)",
-    r"villager|\bжител[ьяиейю]|селян", r"pillager|разбойник", r"\bwarden\b|\bварден", r"\bwither\b|\bвизер|\bвізер", r"netherite|незерит",
-    r"redstone|редстоун|редстон", r"sky\s?block|скайблок|скай блок", r"bed\s?wars|бед\s?варс", r"hypixel|хайпиксель|хайпіксель",
-    r"sky\s?wars|скай\s?варс", r"one\s?block|\b1\s?block\b|одн(ом|ому|им) блок|один блок", r"one\s?chunk|\bчанк|\bchunk\b",
-    r"lucky\s?block|лаки\s?блок", r"\bsmp\b|\bсмп\b", r"manhunt|мэнхант|менхант|мен хант", r"\bsteve\b|\bстив\b|\bстів\b",
-    r"elytra|элитр|елітр", r"shulker|шалкер", r"\btotem\b|тотем", r"\bgolem\b|голем", r"obsidian|обсидиан|обсидіан",
-    r"\bseed\b|\bсид\b", r"\bbiome|биом|біом", r"texture\s?pack|resource\s?pack|ресурс\s?пак|datapack|датапак|modpack|модпак|shaders?\b|шейдер",
-    r"technoblade|техноблейд|\bgrian\b|mumbo|jj\s*(and|и|і|&)\s*mikey|джей\s?джей|\bmaizen\b|компот|фиксплей|\bfixplay|\bаид\b|\bpwgood\b|пвгуд",
-    r"\bdream\b.*(manhunt|speedrun|smp)|(manhunt|speedrun|smp).*\bdream\b", r"\bнуб\b.*\bпро\b|\bnoob\b.*\bpro\b|\bnoob vs pro\b",
-    r"алмаз|\bdiamonds?\b", r"\bmobs?\b|\bмоб(ы|ів|ов|и)?\b", r"\bcraft(ing)?\b|крафт", r"hardcore|хардкор",
-]
-_MC_VOCAB_RE = [re.compile(p, re.IGNORECASE) for p in _MC_VOCAB]
-NOT_MC = re.compile(
-    r"roblox|роблокс|fortnite|фортнайт|among\s?us|амонг\s?ас|geometry\s?dash|brawl\s?stars|бравл|standoff|стандофф|pubg|пабг"
-    r"|\bgta\b|\bгта\b|free\s?fire|фри\s?фаер|poppy\s?playtime|поппи плейтайм|sprunki|спрунки|toca\s?boca|тока\s?бока"
-    r"|digital\s?circus|цифров(ой|ий) цирк|nursery|детские песни|дитячі пісні|cocomelon|in\s+real\s+life|в реальной жизни"
-    r"|в реальному житті|\birl\b|99\s?nights|99 ноч|banban|бан\s?бан|hello\s?neighbor|привет сосед|five\s?nights|\bfnaf\b|фнаф"
-    r"|terraria|террария|valorant|counter[\s-]?strike|\bcs\s?2\b|\bdota\b|\bдота\b|genshin|stumble\s?guys|subway\s?surf"
-    r"|grow\s?a\s?garden|steal\s?a\s?brainrot|\bofficial (music )?video\b.*\b(ft|feat)\b|\bfull movie\b(?!.*minecraft)",
-    re.IGNORECASE,
-)
+_rel_cache: dict[str, tuple] = {}
+
+
+def _relevance_rules(profile: dict | None = None) -> tuple[re.Pattern, list[re.Pattern], re.Pattern | None]:
+    from . import niches
+    p = profile or niches.active()
+    key = p["key"] + "|" + p["match"]
+    if key not in _rel_cache:
+        strong = re.compile(p["match"], re.IGNORECASE)
+        vocab = [re.compile(v, re.IGNORECASE) for v in p.get("vocab") or []]
+        excl = re.compile(p["exclude"], re.IGNORECASE) if p.get("exclude") else None
+        _rel_cache[key] = (strong, vocab, excl)
+    return _rel_cache[key]
+
+
+def niche_match(text: str, profile: dict | None = None) -> bool:
+    """Чи є в тексті явна ознака теми активної ніші (назва гри, теми тощо)."""
+    return bool(text) and bool(_relevance_rules(profile)[0].search(text))
+
+
 _HASHTAG_SOURCES = ("shorts:#",)
 
 
-def mc_score(title: str, tags=None, description: str = "", channel_title: str = "", sources=None) -> int:
-    """Наскільки відео стосується Minecraft: 2 — точно, 1 — схоже, 0 — невідомо (вирішить канал), −1 — ні."""
+def mc_score(title: str, tags=None, description: str = "", channel_title: str = "", sources=None,
+             profile: dict | None = None) -> int:
+    """Наскільки відео стосується ніші: 2 — точно, 1 — схоже, 0 — невідомо (вирішить канал), −1 — ні.
+
+    Назва історична (MineScope починався з Minecraft); правила беруться з активного профілю ніші.
+    """
+    strong, vocab, excl = _relevance_rules(profile)
     t = title or ""
     tg = " ".join(tags or []) if isinstance(tags, (list, tuple)) else (tags or "")
     head = f"{t} {tg}"
-    if MC_STRONG.search(head) or MC_STRONG.search(channel_title or ""):
+    if strong.search(head) or strong.search(channel_title or ""):
         return 2
-    neg = NOT_MC.search(head)
-    if neg:
-        return -1  # навіть якщо прийшло з хештегу #minecraft: «#shorts #roblox» без слова Minecraft — не наше
+    if excl and excl.search(head):
+        return -1  # навіть якщо прийшло з хештегу ніші: «#shorts #roblox» без назви теми — не наше
     if any(str(s).startswith(_HASHTAG_SOURCES) for s in (sources or [])):
         return 2
-    if description and MC_STRONG.search(description[:6000]):
+    if description and strong.search(description[:6000]):
         return 2
-    hits = sum(1 for r in _MC_VOCAB_RE if r.search(head))
+    hits = sum(1 for r in vocab if r.search(head))
     if hits >= 2:
         return 1
     return 0
