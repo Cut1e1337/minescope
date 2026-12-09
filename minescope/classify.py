@@ -511,7 +511,7 @@ def title_features(title: str) -> dict:
         "exclaim": "!" in t,
         "brackets": bool(re.search(r"[\[(]", t)),
         "ellipsis": "..." in t or "…" in t,
-        "mentions_minecraft": bool(re.search(r"minecraft|майнкрафт|майн\b", low)),
+        "mentions_topic": niche_match(t),
         "power_words": sorted({w for w in POWER_WORDS if w in low})[:8],
     }
 
@@ -523,20 +523,33 @@ STOPWORDS = set(
     a an the and or of in on at to for with from by is are was were be been it its this that these those i me my we our you your he she
     they them his her their what which who how why when where vs but not no yes so if as into than then there here just get got
     can will do did does done have has had all any some every each more most very too also only one two new
-    minecraft minecrafts minecraft's minecraft’s майнкрафт майнкрафте майнкрафта майнкрафті mc майн shorts short video videos part ep episode official
+    shorts short video videos part ep episode official
     в во на и и й с со к ко по за из у о об от до не ни но а же ли бы то это этот эта эти что как кто где когда я мы ты вы он она они
     мой моя мои мне меня нас вас его ее их для при про над под без через или да нет все всё весь вся уже еще ещё тут там вот
     і та з із зі до від у про для це цей ця ці що як хто де коли я ми ти ви він вона вони мій моя мої мене нас вас його її їх без через
     або так ні все вже ще тут там ось є був була було були бути буде
     el la los las de del y en que con por para una un mi es al lo se o
     o a os as de do da em no na um uma com por para meu minha
-    ft feat x shorts minecraftshorts gaming game games gameplay
+    ft feat x shorts
     right again now back ever really actually still even much many make made go went see look way thing things
     something everything nothing anything ok okay im i'm it's don't dont can't cant got gets getting i’m it’s don’t can’t you’re we’re
     теперь снова опять просто даже самый самая самое самые очень тоже тут вот
     тепер знову просто навіть самий найбільш дуже теж
     """.split()
 )
+
+
+_niche_stop_cache: dict[str, set[str]] = {}
+
+
+def niche_stopwords() -> set[str]:
+    """Слова самої теми (minecraft, рецепт…) нічого не кажуть про відео всередині ніші — їх пропускаємо."""
+    from . import niches
+    p = niches.active()
+    key = p["key"] + "|" + str(p.get("stopwords"))
+    if key not in _niche_stop_cache:
+        _niche_stop_cache[key] = set(str(p.get("stopwords") or "").lower().split())
+    return _niche_stop_cache[key]
 
 
 def tokenize(title: str) -> list[str]:
@@ -546,9 +559,10 @@ def tokenize(title: str) -> list[str]:
     # будь-які літери Unicode (Pokémon, canción, ğ), апостроф/дефіс лише всередині слова
     toks = re.findall(r"[^\W_](?:[^\W_]|['’\-](?=[^\W_]))*", t)
     out = []
+    stop = niche_stopwords()
     for w in toks:
         w = w.strip("-'’")
-        if len(w) < 2 or w in STOPWORDS or w.isdigit() and w not in ("100", "1000", "24"):
+        if len(w) < 2 or w in STOPWORDS or w in stop or w.isdigit() and w not in ("100", "1000", "24"):
             continue
         out.append(w)
     return out

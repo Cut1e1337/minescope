@@ -57,7 +57,7 @@ MINECRAFT: dict[str, Any] = {
         "майнкрафт мем", "майнкрафт приколы", "майнкрафт шортс", "minecraft maizen", "minecraft monster school",
     ],
     # слова теми, які не несуть сенсу в аналізі ключових слів
-    "stopwords": "minecraft minecrafts minecraft's minecraft’s майнкрафт майнкрафте майнкрафта майнкрафті mc майн minecraftshorts",
+    "stopwords": "minecraft minecrafts minecraft's minecraft’s майнкрафт майнкрафте майнкрафта майнкрафті mc майн minecraftshorts gaming game games gameplay",
     "expert": ("виживання і «100 днів», хардкор, моди, PvP/Bedwars, будівництво, редстоун, хорор і містика, анімації, "
                "SMP і сюжети, челенджі («Minecraft, але…»), спідрани, гайди, новини оновлень, пісні й пародії, тролінг"),
 }

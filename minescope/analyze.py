@@ -75,8 +75,8 @@ def title_report(title: str, top_len: int | None) -> dict:
         good.append("Є акцент КАПСОМ на ключових словах.")
     if f["has_number"]:
         good.append("Є число — це підвищує конкретику (100 днів, 24 години…).")
-    if not f["mentions_minecraft"]:
-        tips.append("Немає слова Minecraft/Майнкрафт — пошук і рекомендації гірше розуміють тему.")
+    if not f["mentions_topic"]:
+        tips.append(f"У назві немає слова теми ({_niche_name()}) — пошук і рекомендації гірше розуміють, про що відео.")
     if f["power_words"]:
         good.append("Є «сильні» слова: " + ", ".join(f["power_words"][:5]) + ".")
     else:
