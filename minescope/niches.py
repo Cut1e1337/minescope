@@ -62,7 +62,117 @@ MINECRAFT: dict[str, Any] = {
                "SMP і сюжети, челенджі («Minecraft, але…»), спідрани, гайди, новини оновлень, пісні й пародії, тролінг"),
 }
 
-PROFILES: dict[str, dict[str, Any]] = {MINECRAFT["key"]: MINECRAFT}
+_OTHER_GAMES = (
+    r"minecraft|майнкрафт|roblox|роблокс|fortnite|фортнайт|\bgta\b|\bгта\b|brawl\s?stars|бравл|among\s?us|pubg|пабг"
+    r"|free\s?fire|valorant|counter[\s-]?strike|\bcs\s?2\b|\bdota\b|\bдота\b|genshin|standoff|стандофф"
+)
+
+
+def _exclude_except(*own: str) -> str:
+    """Регулярка «інші ігри», з якої прибрано власні назви профілю."""
+    parts = [p for p in _OTHER_GAMES.split("|") if not any(o in p for o in own)]
+    return "|".join(parts)
+
+
+ROBLOX: dict[str, Any] = {
+    "key": "roblox",
+    "name": "Roblox",
+    "icon": "🟥",
+    "group": "gaming",
+    "categories": "gaming",
+    "match": r"roblox|роблокс|роблоксе|\brblx\b",
+    "vocab": [r"\bobby\b|\bобби\b|\bобі\b", r"brookhaven|брукхейвен", r"blox\s?fruits|блокс\s?фрутс", r"adopt\s?me|адопт\s?ми",
+              r"\bdoors\b|\bдорс\b", r"\bpiggy\b|\bпигги\b", r"\brobux\b|робукс", r"\btycoon\b|тайкун", r"\bbedwars\b", r"murder\s?mystery",
+              r"grow\s?a\s?garden", r"steal\s?a\s?brainrot", r"99\s?nights", r"\bnoob\b|\bнуб\b", r"simulator|симулятор"],
+    "exclude": _exclude_except("roblox", "роблокс"),
+    "extra_categories": {
+        "obby": {"label": "Обі і паркур", "icon": "🧗", "color": "#22c55e",
+                 "re": [r"\bobby\b", r"\bобби\b", r"\bобі\b", r"parkour", r"паркур", r"tower\s*of\s*hell", r"escape\b"]},
+        "tycoon": {"label": "Тайкуни і симулятори", "icon": "💰", "color": "#eab308",
+                   "re": [r"tycoon", r"тайкун", r"simulator", r"симулятор", r"\brobux\b", r"робукс", r"\brich\b", r"millionaire"]},
+    },
+    "queries_core": ["roblox", "роблокс", "roblox funny moments", "roblox animation"],
+    "queries_niches": ["roblox obby", "roblox horror", "roblox brookhaven", "roblox blox fruits", "roblox doors", "roblox tycoon",
+                       "roblox simulator", "roblox story", "roblox challenge", "roblox update", "роблокс брукхейвен",
+                       "роблокс хоррор", "роблокс українською", "роблокс обби"],
+    "shorts_hashtags": ["roblox", "роблокс", "robloxshorts", "robloxmemes", "robloxedit", "robloxfunny"],
+    "shorts_queries": ["roblox", "роблокс", "roblox shorts", "roblox meme", "roblox funny", "roblox edit", "roblox animation", "роблокс мем"],
+    "stopwords": "roblox роблокс роблоксе robloxshorts rblx",
+    "expert": "обі і паркур, хорор (Doors, Piggy), рольові світи (Brookhaven), Blox Fruits, тайкуни і симулятори, анімації, меми, челенджі «Roblox, але…»",
+}
+
+FORTNITE: dict[str, Any] = {
+    "key": "fortnite",
+    "name": "Fortnite",
+    "icon": "🪂",
+    "group": "gaming",
+    "categories": "gaming",
+    "match": r"fortnite|фортнайт|фортнайте|\bfn\b",
+    "vocab": [r"battle\s?royale|королевская битва|королівська битва", r"\bv-?bucks\b|в-?баксы|в-?бакс", r"victory\s?royale",
+              r"zero\s?build", r"\bchapter\s?\d", r"\bseason\s?\d", r"item\s?shop", r"\bskins?\b|\bскин", r"\bemotes?\b|эмоци",
+              r"creative\s?map|креатив", r"\bloot\b|лут", r"\bmythic\b|мифическ"],
+    "exclude": _exclude_except("fortnite", "фортнайт"),
+    "extra_categories": {
+        "competitive": {"label": "Кіберспорт і рейтинг", "icon": "🎯", "color": "#ef4444",
+                        "re": [r"\branked\b", r"ранкед", r"\bfncs\b", r"tournament", r"турнир", r"турнір", r"cash\s*cup", r"\bpro\s*player",
+                               r"\bunreal\b", r"\bchampion"]},
+        "skins": {"label": "Скіни і магазин", "icon": "🛍️", "color": "#8b5cf6",
+                  "re": [r"\bskins?\b", r"\bскин", r"\bскін", r"item\s*shop", r"магазин", r"v-?bucks", r"в-?бакс", r"\bemotes?\b", r"collab"]},
+    },
+    "queries_core": ["fortnite", "фортнайт", "fortnite funny moments", "fortnite new season"],
+    "queries_niches": ["fortnite zero build", "fortnite ranked", "fortnite tips", "fortnite challenge", "fortnite update",
+                       "fortnite creative", "fortnite skins", "fortnite tournament", "фортнайт обновление", "фортнайт українською"],
+    "shorts_hashtags": ["fortnite", "фортнайт", "fortniteshorts", "fortnitememes", "fortniteclips"],
+    "shorts_queries": ["fortnite", "фортнайт", "fortnite shorts", "fortnite clip", "fortnite meme", "fortnite edit"],
+    "stopwords": "fortnite фортнайт фортнайте fortniteshorts fn",
+    "expert": "нові сезони й оновлення, Zero Build, рейтингові ігри і турніри, гайди, скіни і магазин, креатив-карти, смішні моменти, челенджі",
+}
+
+GTA: dict[str, Any] = {
+    "key": "gta",
+    "name": "GTA",
+    "icon": "🚗",
+    "group": "gaming",
+    "categories": "gaming",
+    "match": r"\bgta\b|\bгта\b|grand\s?theft\s?auto|gta\s?[v5]|gta\s?6|\bgta\s?online|\bfivem\b",
+    "vocab": [r"los\s?santos|лос[\s-]?сантос", r"vice\s?city|вайс[\s-]?сити", r"\btrevor\b|тревор", r"\bfranklin\b|франклин",
+              r"\bheist\b|ограблени|пограбуван", r"\brp\b|\bрп\b|roleplay", r"\bcops?\b|\bполиц|\bполіц", r"\bcars?\b|машин"],
+    "exclude": _exclude_except("gta", "гта"),
+    "extra_categories": {
+        "rp": {"label": "GTA RP", "icon": "👮", "color": "#3b82f6",
+               "re": [r"\brp\b", r"\bрп\b", r"role\s*play", r"\bfivem\b", r"nopixel", r"\bcops?\b", r"\bполиц", r"\bполіц"]},
+        "gta6": {"label": "GTA 6", "icon": "6️⃣", "color": "#ec4899", "re": [r"gta\s*(6|vi)\b", r"гта\s*6"]},
+    },
+    "queries_core": ["gta", "gta 5", "gta 6", "гта"],
+    "queries_niches": ["gta rp", "gta online", "gta 5 funny moments", "gta 5 mods", "gta 6 trailer", "gta challenge",
+                       "gta 5 story", "гта 5 рп", "гта 5 моды", "гта 6"],
+    "shorts_hashtags": ["gta", "gta5", "gta6", "gtarp", "gtaonline", "гта"],
+    "shorts_queries": ["gta", "gta 5", "gta 6", "gta shorts", "gta rp funny", "гта 5"],
+    "stopwords": "gta гта grand theft auto gta5 gtav",
+    "expert": "GTA 6 і новини, RP-сервери, GTA Online, моди, сюжетні відео, смішні моменти, челенджі і трюки",
+}
+
+GAMING: dict[str, Any] = {
+    "key": "gaming",
+    "name": "Ігри (усі)",
+    "icon": "🎮",
+    "group": "gaming",
+    "categories": "gaming",
+    "match": r"\bgam(e|es|ing|eplay|er)\b|\bігр[аиуі]\b|\bигр[аыу]\b|геймплей|gameplay|walkthrough|проходжен|прохождени|let'?s\s?play"
+             r"|летсплей|" + _OTHER_GAMES,
+    "vocab": [r"\bboss\b|\bбосс?\b", r"\blevel\b|\bуровень\b|\bрівень\b", r"\bpvp\b", r"\bspeedrun", r"\bnoob\b|\bнуб\b",
+              r"\bpc\b|\bps5\b|\bxbox\b|nintendo|switch", r"\bsteam\b", r"\bmods?\b|\bмоды?\b"],
+    "exclude": r"nursery|детские песни|дитячі пісні|cocomelon|\bfull movie\b|\bofficial (music )?video\b.*\b(ft|feat)\b",
+    "queries_core": ["gaming", "gameplay", "game", "игры", "ігри"],
+    "queries_niches": ["new games", "game review", "horror game", "indie game", "funny gaming moments", "game walkthrough",
+                       "speedrun", "game news", "steam games", "mobile games", "ігри українською", "игры обзор"],
+    "shorts_hashtags": ["gaming", "gamingshorts", "gamer", "games", "gameplay"],
+    "shorts_queries": ["gaming", "gaming shorts", "funny gaming", "gaming meme", "game clip", "игры"],
+    "stopwords": "gaming game games gameplay gamer игры игра ігри гра",
+    "expert": "огляди і новини ігор, летсплеї і проходження, хорор-ігри, інді, мобільні ігри, спідрани, смішні моменти, гайди, топи і рейтинги",
+}
+
+PROFILES: dict[str, dict[str, Any]] = {p["key"]: p for p in (MINECRAFT, ROBLOX, FORTNITE, GTA, GAMING)}
 DEFAULT_NICHE = "minecraft"
 
 
