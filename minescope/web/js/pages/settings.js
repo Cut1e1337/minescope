@@ -1,4 +1,4 @@
-// Налаштування: збір даних, YouTube API (необовʼязково), AI-моделі Ollama, Whisper, системне.
+// Налаштування: ніша, збір даних, YouTube API (необовʼязково), AI-моделі Ollama, Whisper, системне.
 import * as api from '../api.js';
 import * as ui from '../ui.js';
 import { esc, full, ago, dateTime, icon } from '../ui.js';
@@ -46,8 +46,42 @@ async function load() {
   const s = S.s, st = S.st, ai = st.ai || {};
   const modelOpts = [{ key: '', label: 'Автоматично (найкраща встановлена)' },
     ...(ai.models || []).filter((m) => m.name.split(':')[0] !== (s.custom_model || 'minescope')).map((m) => ({ key: m.name, label: `${m.name}${m.params ? ` · ${m.params}` : ''}` }))];
+  const niches = (S.ctx.state.meta && S.ctx.state.meta.niches) || [];
+  const cn = s.custom_niche || {};
+  const listText = (v) => esc(Array.isArray(v) ? v.join('\n') : (v || ''));
   body.innerHTML = `
     <section class="card">
+      <div class="card-head"><h3>Ніша</h3><span class="badge badge-accent">${esc((st.niche || {}).icon || '')} ${esc((st.niche || {}).name || '')}</span></div>
+      <p class="ink-2" style="margin-top:0">Про що збирати відео. Від ніші залежать пошукові запити, категорії, фільтр «своїх» відео і знання AI.
+        Дані інших ніш лишаються в базі: повернешся — вони знову зʼявляться.</p>
+      <div class="niche-grid">${niches.map((n) => `<button type="button" class="niche-btn ${n.key === s.niche ? 'on' : ''}" data-niche="${esc(n.key)}">
+        <span class="niche-ic">${esc(n.icon)}</span><span>${esc(n.name)}</span></button>`).join('')}</div>
+      <div id="niche-progress"></div>
+      <details class="examples" id="custom-niche" ${s.niche === 'custom' ? 'open' : ''}><summary>Своя ніша: будь-яка тема</summary>
+        <div class="set-grid" style="margin-top:12px">
+          <label class="field"><span>Назва</span><input class="input" id="cn-name" maxlength="60" placeholder="напр.: Шахи" value="${esc(cn.name || '')}"></label>
+          <label class="field"><span>Тип категорій</span>${ui.select('cn-categories', [
+            { key: 'generic', label: 'Загальні (огляди, гайди, влоги…)' }, { key: 'gaming', label: 'Ігрові (челенджі, PvP, моди…)' },
+          ], cn.categories || 'generic')}</label>
+          <label class="field"><span>Ключові слова теми <small>(через кому або з нового рядка)</small></span>
+            <textarea class="input" rows="3" id="cn-keywords" placeholder="chess, шахи, шахматы, magnus carlsen">${listText(cn.keywords)}</textarea>
+            <small>Відео, де є хоч одне з них у назві, тегах чи описі, вважаються «своїми». Обовʼязково.</small></label>
+          <label class="field"><span>Пошукові запити</span>
+            <textarea class="input" rows="3" id="cn-queries" placeholder="chess&#10;chess openings&#10;шахи українською">${listText(cn.queries)}</textarea>
+            <small>Перші 4 шукаються навіть за 24 години. Порожньо — беруться ключові слова.</small></label>
+          <label class="field"><span>Хештеги Shorts</span>
+            <textarea class="input" rows="2" id="cn-hashtags" placeholder="chess, chesstok, шахи">${listText(cn.hashtags)}</textarea></label>
+          <label class="field"><span>Слова-винятки</span>
+            <textarea class="input" rows="2" id="cn-exclude" placeholder="напр.: chess.com sponsor">${listText(cn.exclude)}</textarea>
+            <small>Відео з ними без ключового слова в назві не рахуються.</small></label>
+          <label class="field" style="grid-column:1/-1"><span>Що AI має знати про нішу</span>
+            <textarea class="input" rows="2" id="cn-description" maxlength="600" placeholder="дебюти, розбори партій, бліц, шахові головоломки, турніри…">${esc(cn.description || '')}</textarea></label>
+        </div>
+        <div class="row-wrap" style="margin-top:12px"><button class="btn btn-primary" id="cn-save">Зберегти і перейти на свою нішу</button></div>
+      </details>
+    </section>
+
+    <section class="card section-gap">
       <div class="card-head"><h3>Дані з YouTube</h3><div class="tools"><button class="btn btn-primary btn-sm" id="set-collect">${icon('refresh')}Оновити зараз</button></div></div>
       <div class="set-grid">
         <div class="field"><span>Глибина збору</span>${ui.seg('collect_depth', DEPTHS, s.collect_depth)}<small id="depth-hint">${esc((DEPTHS.find((d) => d.key === s.collect_depth) || DEPTHS[1]).hint)}</small></div>
@@ -57,8 +91,8 @@ async function load() {
         <label class="field"><span>Детальних відео за оновлення</span><input class="input" type="number" min="50" max="2000" step="50" data-num="enrich_limit" value="${esc(s.enrich_limit)}">
           <small>Для скількох відео дозбирувати лайки, теги, точну дату й опис. Більше означає точніше, але довше.</small></label>
         <label class="field" style="grid-column:1/-1"><span>Свої пошукові запити <small>(по одному в рядку)</small></span>
-          <textarea class="input" rows="3" data-text="extra_queries" placeholder="напр.: майнкрафт українською&#10;minecraft create mod">${esc((s.extra_queries || []).join('\n'))}</textarea>
-          <small>Додаються до вбудованих ~30 запитів. Корисно, щоб стежити за своєю підтемою або конкурентами.</small></label>
+          <textarea class="input" rows="3" data-text="extra_queries" placeholder="напр.: свою підтему або імена конкурентів">${esc((s.extra_queries || []).join('\n'))}</textarea>
+          <small>Додаються до запитів ніші. Корисно, щоб стежити за своєю підтемою або конкурентами.</small></label>
       </div>
       <h4 class="mini-h">Останні оновлення</h4>
       ${runs.length ? `<div class="tbl-wrap"><table class="tbl" style="min-width:620px"><thead><tr><th>Коли</th><th>Глибина</th><th>Статус</th><th class="r">Записів</th><th class="r">Нових відео</th><th class="r">Тривалість</th><th>Повідомлення</th></tr></thead>
@@ -164,7 +198,45 @@ async function save(patch, quiet = false) {
   }
 }
 
+async function setNiche(patch) {
+  const box = document.getElementById('niche-progress');
+  try {
+    await api.post('/api/settings', patch);
+    const st = await api.get('/api/status');
+    const j = st.niche_job;
+    if (j && (j.status === 'running' || j.status === 'queued')) {
+      const draw = (x) => { if (box) box.innerHTML = `<div class="job-card" style="margin-top:12px"><div class="row-wrap"><span class="spinner"></span><b>${esc(x.title || 'Зміна ніші')}</b><span class="muted small">${esc(x.stage || '')}</span></div>
+        <div class="progress" style="margin-top:8px"><span style="width:${x.progress || 0}%"></span></div></div>`; };
+      const fin = await api.pollJob(j.id, draw, 800);
+      if (fin.status !== 'done') { ui.toast(`Не вдалося змінити нішу: ${fin.error || fin.status}`, true, 8000); return; }
+      const r = fin.result || {};
+      ui.toast(`Нішу змінено ✔ У базі вже є ${full(r.kept || 0)} відео цієї ніші${(r.kept || 0) < 1500 ? ', запускаю збір нових' : ''}.`, false, 7000);
+    } else ui.toast('Нішу змінено ✔');
+    // категорії, назви і фільтри залежать від ніші — простіше перезавантажити інтерфейс
+    setTimeout(() => location.reload(), 900);
+  } catch (e) { ui.toast(e.message, true); }
+}
+
 function bind(body) {
+  body.querySelectorAll('[data-niche]').forEach((b) => (b.onclick = () => {
+    if (b.dataset.niche === S.s.niche) return;
+    if (b.dataset.niche === 'custom' && !((S.s.custom_niche || {}).keywords || []).length) {
+      const d = body.querySelector('#custom-niche'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ui.toast('Спершу опиши свою нішу: хоча б ключові слова');
+      return;
+    }
+    body.querySelectorAll('[data-niche]').forEach((x) => x.classList.toggle('on', x === b));
+    setNiche({ niche: b.dataset.niche });
+  }));
+  body.querySelector('#cn-save').onclick = () => {
+    const val = (id) => body.querySelector(id).value;
+    const split = (id) => val(id).split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
+    const custom = { name: val('#cn-name').trim(), keywords: split('#cn-keywords'), queries: split('#cn-queries'),
+      hashtags: split('#cn-hashtags'), exclude: split('#cn-exclude'), description: val('#cn-description').trim(),
+      categories: body.querySelector('[data-sel="cn-categories"]').value };
+    if (!custom.keywords.length) { ui.toast('Додай хоча б одне ключове слово', true); return; }
+    setNiche({ custom_niche: custom, niche: 'custom' });
+  };
   body.querySelectorAll('[data-seg="collect_depth"]').forEach((g) => g.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-val]');
     if (!b) return;
@@ -174,6 +246,7 @@ function bind(body) {
   }));
   body.querySelectorAll('select[data-sel]').forEach((sel) => sel.addEventListener('change', () => {
     const k = sel.dataset.sel;
+    if (k.startsWith('cn-')) return; // поле форми своєї ніші — зберігається кнопкою
     const v = ['auto_update_hours', 'ai_ctx', 'channel_videos'].includes(k) ? Number(sel.value) : sel.value;
     save({ [k]: v });
   }));

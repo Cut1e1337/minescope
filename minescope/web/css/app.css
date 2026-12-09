@@ -572,3 +572,11 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 .sim-bar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; vertical-align: middle; }
 .sim-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+/* вибір ніші */
+.niche-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.niche-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--ink-2); font-weight: 550; cursor: pointer; text-align: left; }
+.niche-btn:hover { color: var(--ink); border-color: var(--ink-2); }
+.niche-btn.on { background: var(--surface); color: var(--ink); border-color: var(--accent, #5dbb63); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #5dbb63) 35%, transparent); }
+.niche-ic { font-size: 20px; line-height: 1; }
