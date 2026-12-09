@@ -5,8 +5,8 @@ import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from . import db, youtube
-from .config import QUERIES_CORE, QUERIES_NICHES, SHORTS_HASHTAGS, SHORTS_QUERIES, get_settings
+from . import db, niches, youtube
+from .config import get_settings
 from .jobs import Cancelled, Job
 
 log = logging.getLogger("minescope.collector")
@@ -55,9 +55,11 @@ def run_collect(job: Job, depth: str | None = None) -> dict:
         cur = c.execute("INSERT INTO runs(started_at, status, depth) VALUES(?, 'running', ?)", (started, depth))
         run_id = cur.lastrowid
 
-    queries = list(QUERIES_CORE)
+    prof = niches.active()
+    core = list(prof.get("queries_core") or [])
+    queries = list(core)
     if cfg["niches"]:
-        queries += QUERIES_NICHES
+        queries += prof.get("queries_niches") or []
     queries += [q for q in (s.get("extra_queries") or []) if isinstance(q, str) and q.strip()]
     queries = list(dict.fromkeys(q.strip() for q in queries))
 
@@ -65,18 +67,19 @@ def run_collect(job: Job, depth: str | None = None) -> dict:
     for q in queries:
         for p in cfg["periods"]:
             # нішеві запити за «24 години» дають мало користі — лише базові
-            if p == "day" and q not in QUERIES_CORE and q not in (s.get("extra_queries") or []):
+            if p == "day" and q not in core and q not in (s.get("extra_queries") or []):
                 continue
             tasks.append((q, p))
-    shorts_tasks = [("hashtag", t, None) for t in SHORTS_HASHTAGS]
-    shorts_tasks += [("search", q, p) for q in (SHORTS_QUERIES if cfg["niches"] else SHORTS_QUERIES[:4]) for p in ("week", "month")]
+    shorts_q = list(prof.get("shorts_queries") or core)
+    shorts_tasks = [("hashtag", t, None) for t in prof.get("shorts_hashtags") or []]
+    shorts_tasks += [("search", q, p) for q in (shorts_q if cfg["niches"] else shorts_q[:4]) for p in ("week", "month")]
 
     total_steps = len(tasks) + len(shorts_tasks)
     done = 0
     seen = 0
     new_total = 0
     errors = 0
-    job.update(1, f"Пошук топових відео ({len(tasks)} запитів)…", f"Глибина: {depth}, запитів: {len(queries)}")
+    job.update(1, f"Пошук топових відео ({len(tasks)} запитів)…", f"Ніша: {prof['name']}, глибина: {depth}, запитів: {len(queries)}")
 
     def do_search(q, p):
         return youtube.search(q, p, cfg["limit"])
@@ -131,7 +134,7 @@ def run_collect(job: Job, depth: str | None = None) -> dict:
         _enrich_shorts_music(job, cfg.get("shorts_music", 600))
 
         rel = db.recompute_relevance()
-        job.update(log_line=f"Відсіяно не-Minecraft відео: {rel['dropped']} (лишилось {rel['kept']})")
+        job.update(log_line=f"Відсіяно відео не з ніші «{prof['name']}»: {rel['dropped']} (лишилось {rel['kept']})")
         status, msg = "done", f"Готово: {seen} записів, нових відео {new_total}" + (f", попереджень {errors}" if errors else "")
         job.update(98, "Оновлюю AI-модель…" if s.get("auto_train") else "Завершую…", msg)
         if s.get("auto_train"):

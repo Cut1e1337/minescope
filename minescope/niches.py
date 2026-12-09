@@ -70,6 +70,28 @@ def get(key: str | None) -> dict[str, Any]:
     return PROFILES.get(key or "", PROFILES[DEFAULT_NICHE])
 
 
+_active_cache: dict[str, Any] = {"key": None}
+
+
+def active_key() -> str:
+    """Ключ активного профілю з налаштувань (кешується; скидається через invalidate())."""
+    if _active_cache["key"] is None:
+        try:
+            from .config import get_setting  # локальний імпорт: config імпортує цей модуль
+            _active_cache["key"] = str(get_setting("niche") or DEFAULT_NICHE)
+        except Exception:  # noqa: BLE001 — база ще не готова
+            return DEFAULT_NICHE
+    return _active_cache["key"]
+
+
+def active() -> dict[str, Any]:
+    return get(active_key())
+
+
+def invalidate() -> None:
+    _active_cache["key"] = None
+
+
 def compile_match(profile: dict) -> re.Pattern:
     return re.compile(profile["match"], re.IGNORECASE)
 
