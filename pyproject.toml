@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,13 +7,13 @@ name = "minescope"
 dynamic = ["version"]
 description = "Free, fully local YouTube niche analytics: top videos, channels, trends, Shorts music, video analysis and local AI (Ollama)."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Cut1e1337" }, { name = "Claude (Anthropic)" }]
 keywords = ["youtube", "analytics", "yt-dlp", "ollama", "whisper", "youtube-shorts", "creators"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Environment :: Web Environment",
     "Topic :: Multimedia :: Video",
