@@ -227,7 +227,7 @@ def build_system() -> str:
     # і Ollama перевикористовує вже обчислений контекст (швидше, особливо на CPU).
     upd = _last_data_update()
     stamp = datetime.fromtimestamp(upd).strftime('%d.%m.%Y %H:%M') if upd else datetime.now().strftime('%d.%m.%Y')
-    return f"{PERSONA}\n\nАКТУАЛЬНІ ДАНІ З YOUTUBE (оновлено {stamp}):\n{stats.digest()}"
+    return f"{persona()}\n\nАКТУАЛЬНІ ДАНІ З YOUTUBE (оновлено {stamp}):\n{stats.digest()}"
 
 
 def _baked_context_fresh(model: str) -> bool:
