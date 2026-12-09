@@ -276,7 +276,7 @@ def image_metrics_bytes(data: bytes) -> dict:
 def thumb_tips(m: dict) -> list[str]:
     tips = []
     if m.get("colorfulness") is not None and m["colorfulness"] < 40:
-        tips.append("Кольори бліді — топові Minecraft-превʼю дуже яскраві й насичені. Підніми насиченість/контраст.")
+        tips.append("Кольори бліді — топові превʼю зазвичай дуже яскраві й насичені. Підніми насиченість/контраст.")
     if m["brightness"] < 95:
         tips.append("Превʼю темне — на телефоні його важко розгледіти. Висвітли головний обʼєкт.")
     if m["brightness"] > 190:

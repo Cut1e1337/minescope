@@ -13,12 +13,17 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import db, llm, media, stats, transcribe, youtube
-from .classify import LANG_LABELS, classify, detect_language, title_features, tokenize
+from . import db, llm, media, niches, stats, transcribe, youtube
+from .classify import LANG_LABELS, classify, detect_language, mc_score, niche_match, title_features, tokenize
 from .config import MEDIA_DIR, get_settings
 from .jobs import Job
 
 log = logging.getLogger("minescope.analyze")
+
+
+def _niche_name() -> str:
+    """Назва активної ніші для підказок і промптів."""
+    return niches.active()["name"]
 
 
 # ---------------------------------------------------------------- спільне
@@ -63,7 +68,7 @@ def title_report(title: str, top_len: int | None) -> dict:
     else:
         good.append(f"Довжина в нормі ({f['length']} симв.; у топі ніші ~{target}).")
     if f["caps_words"] == 0:
-        tips.append("Виділи 1–2 ключові слова КАПСОМ — так роблять більшість топових Minecraft-каналів.")
+        tips.append(f"Виділи 1–2 ключові слова КАПСОМ — так роблять більшість топових каналів ніші {_niche_name()}.")
     elif f["caps_ratio"] > 0.7:
         tips.append("Майже вся назва капсом — це втомлює. Залиш капсом 1–3 головні слова.")
     else:
@@ -125,7 +130,7 @@ def _transcript_parts(segments: list, hook_sec: float = 40, max_chars: int = 350
 def _niche_block(bm: dict) -> str:
     if not bm or not bm.get("count"):
         return "Даних про нішу в базі ще мало."
-    scope = f"ніші «{bm['category']['label']}»" if bm.get("category") else "всього Minecraft"
+    scope = f"ніші «{bm['category']['label']}»" if bm.get("category") else f"всієї ніші {_niche_name()}"
     lines = [
         f"Для порівняння — відео {scope} за 30 днів у базі ({bm['count']} шт.): медіана переглядів {_fmt_n(bm['median_views'])}, "
         f"топ-10% від {_fmt_n(bm['p90_views'])}; медіана тривалості {_fmt_dur(bm.get('median_duration'))}; "
@@ -162,7 +167,7 @@ def analyze_video(job: Job, aid: str, video_id: str) -> dict:
     likes, comments = n.get("like_count"), n.get("comment_count")
     subs = ch_basic.get("subscribers")
 
-    is_mc = bool(re.search(r"minecraft|майнкрафт|майн\b|mcpe", (n["title"] + " " + " ".join(n.get("tags") or [])).lower()))
+    is_mc = mc_score(n["title"], n.get("tags") or [], n.get("description") or "", n.get("channel_title") or "") >= 1
     if is_mc:
         with db.conn() as c:
             db.upsert_video(c, {k: v for k, v in n.items() if not k.startswith("_")}, "analysis")
@@ -237,7 +242,7 @@ def analyze_video(job: Job, aid: str, video_id: str) -> dict:
         job.update(46, "AI роздивляється превʼю…")
         try:
             thumb["ai"] = llm.chat(
-                "Це превʼю (обкладинка) YouTube-відео про Minecraft. Назва відео: «" + n["title"] + "».\n"
+                f"Це превʼю (обкладинка) YouTube-відео з ніші {_niche_name()}. Назва відео: «" + n["title"] + "».\n"
                 "1) Опиши в 2–3 реченнях, що на ньому: персонажі, обличчя та емоції, текст, кольори, композиція.\n"
                 "2) Оціни привабливість для кліку від 1 до 10.\n3) Дай 2 короткі поради, як зробити краще.\nВідповідай українською, коротко.",
                 images=[_b64_image(thumb_bytes)], options={"temperature": 0.4},
@@ -313,7 +318,7 @@ def _video_checks(n, m, ch, bm, tr, thumb, transcript) -> list[dict]:
     p = m.get("peer")
     if p:
         lvl = "good" if p["percentile"] >= 70 else "bad" if p["percentile"] < 30 else "info"
-        out.append({"level": lvl, "text": f"Краще за {p['percentile']}% відео {'ніші' if p['scope'] == 'niche' else 'Minecraft'} схожого віку в базі "
+        out.append({"level": lvl, "text": f"Краще за {p['percentile']}% відео {'ніші' if p['scope'] == 'niche' else _niche_name()} схожого віку в базі "
                                           f"(медіана {_fmt_n(p['median'])}, порівняно з {p['peers']} відео)."})
     if m.get("engagement") is not None and bm.get("median_engagement"):
         e, me = m["engagement"], bm["median_engagement"]
@@ -352,7 +357,7 @@ def _video_checks(n, m, ch, bm, tr, thumb, transcript) -> list[dict]:
 def _video_prompt(r: dict) -> str:
     v, m, ch, tr, th, tp, bm = r["video"], r["metrics"], r["channel"], r["title_report"], r["thumbnail"], r["transcript"], r["benchmarks"]
     lines = [
-        "Проаналізуй YouTube-відео з ніші Minecraft і поясни, чому воно набрало (або не набрало) перегляди.",
+        f"Проаналізуй YouTube-відео з ніші {_niche_name()} і поясни, чому воно набрало (або не набрало) перегляди.",
         "",
         f"ВІДЕО: «{v['title']}» — канал {v['channel_title']} ({_fmt_n(ch.get('subs'))} підписників)",
         f"- Формат: {'Shorts' if v['is_short'] else 'довге відео'}, тривалість {_fmt_dur(v['duration'])}, мова {v.get('language_label') or '—'}",
@@ -564,14 +569,16 @@ def similar_channels(job: Job, my_id: str, my_titles: list[str], my_best: list[s
     if not my_doc:
         return []
 
+    prof = niches.active()
+    anchor = (prof.get("queries_core") or [prof["name"]])[0]  # слово теми, яке додаємо до запитів
     # 1) пошук YouTube: назви моїх найкращих і свіжих відео (YouTube сам підтягує схожий контент) + ключові фрази
     def clean(t):
         t = re.sub(r"#\S+", " ", t)
         t = re.sub(r"\s+", " ", t).strip()
-        return t if re.search(r"minecraft|майнкрафт", t, re.I) else f"{t} minecraft"
+        return t if niche_match(t) else f"{t} {anchor}"
     title_q = list(dict.fromkeys(clean(t) for t in my_best if t))[:16]
     pairs = [w for w, c in my_doc.most_common(80) if " " in w and c >= 2][:6]
-    kw_q = [f"minecraft {w}" for w in pairs]
+    kw_q = [f"{anchor} {w}" for w in pairs]
     job.update(p0, f"Шукаю схожі канали ({len(title_q) + len(kw_q)} запитів)…")
     appear: Counter = Counter()
     with ThreadPoolExecutor(max_workers=4) as ex:
@@ -604,7 +611,7 @@ def similar_channels(job: Job, my_id: str, my_titles: list[str], my_best: list[s
     vec = _tfidf(docs)
     me = vec.pop("__me__")
     by_text = [cid for cid, sc in sorted(((cid, _cosine(me, v)) for cid, v in vec.items()), key=lambda x: x[1], reverse=True) if sc > 0.02]
-    # лише канали, чиї знайдені відео — справді Minecraft (відсіюємо сторонні з пошуку ще до перевірки)
+    # лише канали, чиї знайдені відео — справді з ніші (відсіюємо сторонні з пошуку ще до перевірки)
     mc_pre = {r["channel_id"]: r["mc"] for r in db.rows(
         "SELECT channel_id, AVG(is_mc) AS mc FROM videos WHERE channel_id IS NOT NULL GROUP BY channel_id")}
     by_search = [cid for cid, _ in appear.most_common() if (mc_pre.get(cid) or 0) >= 0.5]
@@ -645,13 +652,13 @@ def similar_channels(job: Job, my_id: str, my_titles: list[str], my_best: list[s
             if done % 5 == 0 or done == len(cands):
                 job.update(p0 + (p1 - p0) * (0.2 + 0.8 * done / len(cands)), f"Перевіряю схожі канали… {done}/{len(cands)}")
 
-    # 4) лише Minecraft-канали; схожість = назви (TF-IDF) + як часто канал поруч у пошуку
+    # 4) лише канали ніші; схожість = назви (TF-IDF) + як часто канал поруч у пошуку
     mc_share = {r["channel_id"]: r["mc"] for r in db.rows(
         f"SELECT channel_id, AVG(is_mc) AS mc FROM videos WHERE channel_id IN ({','.join('?' * len(fresh)) or 'NULL'}) GROUP BY channel_id",
         list(fresh))}
     docs2 = {cid: _doc([v["title"] for v in fr["videos"]]) for cid, fr in fresh.items()
              if len(fr["videos"]) >= 5 and (mc_share.get(cid) or 0) >= 0.5}
-    log.info("similar: appear=%d cands=%d fresh=%d enough=%d minecraft=%d", len(appear), len(cands), len(fresh),
+    log.info("similar: appear=%d cands=%d fresh=%d enough=%d in_niche=%d", len(appear), len(cands), len(fresh),
              sum(1 for fr in fresh.values() if len(fr["videos"]) >= 5), len(docs2))
     if not docs2:
         return []
@@ -864,7 +871,7 @@ def _vline(v: dict) -> str:
 
 def _channel_prompt(r: dict) -> str:
     ch, ls, ss = r["channel"], r["long"], r["shorts_summary"]
-    lines = [f"Проаналізуй YouTube-канал у ніші Minecraft: «{ch['title']}» ({_fmt_n(ch.get('subs'))} підписників). "
+    lines = [f"Проаналізуй YouTube-канал у ніші {_niche_name()}: «{ch['title']}» ({_fmt_n(ch.get('subs'))} підписників). "
              f"Я зібрав {r['fetched']['long']} довгих відео і {r['fetched']['shorts']} Shorts — використовуй цифри нижче."]
 
     def block(name, sm, tr, eng, outl, under, cats, good, bad, tp, items):
@@ -1041,8 +1048,8 @@ def analyze_file(job: Job, aid: str, path: Path, orig_name: str, user_title: str
                     pick = [hook_frames[0]["path"]] if hook_frames else []
                     pick += [f["path"] for f in frames[1::max(1, len(frames) // 3)]][:3]
                     result["vision"] = llm.chat(
-                        "Це кадри з мого Minecraft-відео в хронологічному порядку (перший — самий початок). "
-                        "Опиши в 3–4 реченнях: що відбувається, локації, персонажі/скіни, моди чи шейдери, стиль і якість картинки. "
+                        f"Це кадри з мого відео (ніша {_niche_name()}) в хронологічному порядку (перший — самий початок). "
+                        "Опиши в 3–4 реченнях: що відбувається, місця, люди чи персонажі, що в кадрі, стиль і якість картинки. "
                         "Відповідай українською.",
                         images=[_b64_image(p, 640) for p in pick], options={"temperature": 0.3},
                     ).strip()
@@ -1095,7 +1102,7 @@ def _file_checks(info, pacing, audio, transcript, is_short, bm, cands) -> list[d
     cpm = pacing["cuts_per_min"]
     if not is_short:
         if cpm < 2:
-            out.append({"level": "bad", "text": f"Дуже повільний монтаж: {cpm} склейок/хв, середній план {pacing['avg_shot']} с. Топові Minecraft-відео ріжуть кожні 3–8 с."})
+            out.append({"level": "bad", "text": f"Дуже повільний монтаж: {cpm} склейок/хв, середній план {pacing['avg_shot']} с. Топові відео ніші зазвичай ріжуть кожні 3–8 с."})
         elif cpm < 5:
             out.append({"level": "warn", "text": f"Помірний темп ({cpm} склейок/хв). Прибери паузи й повтори, додай зуми/вставки."})
         else:
@@ -1127,7 +1134,7 @@ def _file_checks(info, pacing, audio, transcript, is_short, bm, cands) -> list[d
     if bm.get("median_duration") and not is_short:
         md = bm["median_duration"]
         d = info["duration"]
-        label = bm["category"]["label"] if bm.get("category") else "Minecraft"
+        label = bm["category"]["label"] if bm.get("category") else _niche_name()
         if d < md * 0.5 or d > md * 2:
             out.append({"level": "info", "text": f"Тривалість {_fmt_dur(d)}; типова для топу «{label}» — {_fmt_dur(md)}."})
     if cands:
@@ -1137,7 +1144,7 @@ def _file_checks(info, pacing, audio, transcript, is_short, bm, cands) -> list[d
 
 def _file_prompt(r: dict) -> str:
     f, p, a, t, bm = r["file"], r["pacing"], r["audio"], r["transcript"], r["benchmarks"]
-    lines = ["Проаналізуй МОЄ відео перед публікацією на YouTube (ніша Minecraft) і дай чесний розбір.", "", "ДАНІ ВІДЕО:"]
+    lines = [f"Проаналізуй МОЄ відео перед публікацією на YouTube (ніша {_niche_name()}) і дай чесний розбір.", "", "ДАНІ ВІДЕО:"]
     lines.append(f"- Назва (чернетка): {r['user_title'] or 'ще немає'}")
     if r.get("user_notes"):
         lines.append(f"- Про відео від автора: {r['user_notes'][:500]}")
@@ -1190,14 +1197,14 @@ def _seo(r: dict) -> dict | None:
     bm = r.get("benchmarks") or {}
     tops = " | ".join(x["title"] for x in (bm.get("top_titles") or [])[:8])
     prompt = (
-        "Підготуй SEO для мого Minecraft-відео.\n"
+        f"Підготуй SEO для мого відео (ніша {_niche_name()}).\n"
         f"Чернетка назви: {r.get('user_title') or 'немає'}\nПро відео: {r.get('user_notes') or ''}\n"
         f"Ніша: {r['niche']['label']}\nЩо на кадрах: {(r.get('vision') or '')[:500]}\n"
         f"Початок відео: {(t.get('hook') or '')[:600]}\nФрагменти: {(t.get('excerpt') or '')[:900]}\n"
         f"Топові назви в ніші для натхнення: {tops}\n\n"
         f"Поверни JSON: titles — 6 клікабельних назв мовою «{lang_label}». Кожна назва — повне речення на 40–70 символів "
-        "з конкретною обіцянкою або інтригою за перевіреними шаблонами («Я ПРОЖИВ 100 ДНІВ …», «Майнкрафт, але …», "
-        "«Я … щоб …», «Що буде, якщо …»), про зміст САМЕ цього відео; 1–2 слова КАПСОМ, слово Minecraft або Майнкрафт; "
+        f"з конкретною обіцянкою або інтригою за перевіреними шаблонами («Я … 100 ДНІВ …», «{_niche_name()}, але …», "
+        f"«Я … щоб …», «Що буде, якщо …»), про зміст САМЕ цього відео; 1–2 слова КАПСОМ, назва теми ({_niche_name()}), якщо доречна; "
         "не пиши набір ключових слів і не копіюй топові назви дослівно; "
         f"description — опис для YouTube мовою «{lang_label}» (3–5 речень, заклик підписатися, 3 хештеги в кінці); "
         "tags — 15 тегів (мова відео + англійські)."
@@ -1223,7 +1230,7 @@ def trends_report(job: Job) -> dict:
         raise llm.AIError("Ollama не запущена.")
     job.update(10, "AI аналізує тренди…")
     prompt = (
-        "На основі актуальних даних з бази (вони в системному контексті) склади тижневий звіт трендів Minecraft-YouTube.\n"
+        f"На основі актуальних даних з бази (вони в системному контексті) склади тижневий звіт трендів YouTube у ніші {_niche_name()}.\n"
         "### Головне за тиждень (3–4 пункти з цифрами)\n### Гарячі ніші і чому\n### Слова і формати, що ростуть\n"
         "### Найкращий час і тривалість\n### 5 ідей відео на цей тиждень (з готовими назвами для україномовного каналу)\n"
         "Коротко, конкретно, українською. Бери цифри, назви відео й слова ЛИШЕ з наданих даних — нічого не вигадуй; "
@@ -1242,7 +1249,7 @@ def ideas(job: Job, topic: str, fmt: str = "long") -> dict:
     bm = stats.benchmarks(primary if primary != "other" else None, fmt == "short")
     ctx = stats.search_context(topic, 12)
     prompt = (
-        f"Мені потрібні ідеї для {'Shorts' if fmt == 'short' else 'довгого'} Minecraft-відео на тему: «{topic}».\n\n"
+        f"Мені потрібні ідеї для {'Shorts' if fmt == 'short' else 'довгого'} відео в ніші {_niche_name()} на тему: «{topic}».\n\n"
         f"{_niche_block(bm)}\n{ctx}\n\n"
         "Дай 7 ідей. Для кожної: **назва** (клікабельна, до 70 символів), 1 речення — суть, що має бути на превʼю, і чим зачепити в перші 15 секунд.\n"
         f"Кожна ідея має прямо втілювати тему «{topic}» з усіма її умовами (не підміняй її загальною темою). "
