@@ -8,7 +8,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 PKG_DIR = Path(__file__).resolve().parent
 WEB_DIR = PKG_DIR / "web"
-DATA_DIR = BASE_DIR / "data"
+# MINESCOPE_DATA — інша тека для бази й моделей (кілька незалежних баз, тести, портативний запуск)
+DATA_DIR = Path(os.environ.get("MINESCOPE_DATA") or (BASE_DIR / "data")).expanduser().resolve()
 DB_PATH = DATA_DIR / "minescope.db"
 UPLOAD_DIR = DATA_DIR / "uploads"
 MEDIA_DIR = DATA_DIR / "media"
