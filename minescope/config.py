@@ -8,8 +8,23 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 PKG_DIR = Path(__file__).resolve().parent
 WEB_DIR = PKG_DIR / "web"
+
+
+def _default_data_dir() -> Path:
+    """Тека даних: поруч із кодом, якщо запуск з теки проєкту (start.bat), інакше — тека користувача.
+
+    Після `pip install` код лежить у site-packages, і писати базу туди не можна.
+    """
+    if (BASE_DIR / "requirements.txt").exists() or (BASE_DIR / "data").exists():
+        return BASE_DIR / "data"
+    if os.name == "nt":
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "MineScope"
+    xdg = os.environ.get("XDG_DATA_HOME")
+    return (Path(xdg) if xdg else Path.home() / ".local" / "share") / "minescope"
+
+
 # MINESCOPE_DATA — інша тека для бази й моделей (кілька незалежних баз, тести, портативний запуск)
-DATA_DIR = Path(os.environ.get("MINESCOPE_DATA") or (BASE_DIR / "data")).expanduser().resolve()
+DATA_DIR = Path(os.environ.get("MINESCOPE_DATA") or _default_data_dir()).expanduser().resolve()
 DB_PATH = DATA_DIR / "minescope.db"
 UPLOAD_DIR = DATA_DIR / "uploads"
 MEDIA_DIR = DATA_DIR / "media"
