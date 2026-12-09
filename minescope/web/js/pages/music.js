@@ -1,4 +1,4 @@
-// Музика: які треки (звук) найчастіше стоять у Minecraft-Shorts за тиждень / місяць.
+// Музика: які треки (звук) найчастіше стоять у Shorts ніші за тиждень / місяць.
 import * as api from '../api.js';
 import * as ui from '../ui.js';
 import { esc, num, full, pct, ratio } from '../ui.js';
@@ -21,7 +21,7 @@ export async function render(ctx) {
   if (!['week', 'month'].includes(S.p.period)) S.p.period = 'week';
   ctx.el.innerHTML = `
     <div class="page-head">
-      <div><h1>Треки в Shorts</h1><p>Яка музика зараз стоїть у Minecraft-Shorts і скільки такі Shorts набирають.</p></div>
+      <div><h1>Треки в Shorts</h1><p>Яка музика зараз стоїть у Shorts ніші ${esc(ui.nicheName())} і скільки такі Shorts набирають.</p></div>
     </div>
     <div class="filters">${periodSeg(S.p.period, ['week', 'month'])}${langSelect(ctx.state.meta, S.p.lang)}</div>
     <div class="filters">${ui.seg('sort', SORTS, S.p.sort)}</div>
@@ -91,7 +91,7 @@ function draw(body) {
       ${d.pending ? `<div><span>Ще не перевірено</span><b>${full(d.pending)}</b><small> додадуться при оновленні</small></div>` : ''}
     </div>
     <section class="card">
-      <div class="card-head"><h3>🎵 Топ треків у Minecraft-Shorts<span class="sub">за ${per} · трек береться з підпису звуку Shorts</span></h3></div>
+      <div class="card-head"><h3>🎵 Топ треків у Shorts ніші ${esc(ui.nicheName())}<span class="sub">за ${per} · трек береться з підпису звуку Shorts</span></h3></div>
       ${list.length ? `<div class="tbl-wrap"><table class="tbl" style="min-width:760px">
         <thead><tr><th style="width:30px">#</th><th>Трек</th>
           <th class="r ${S.p.sort === 'popular' ? 'sel' : ''}">Каналів</th><th class="r">Shorts</th>

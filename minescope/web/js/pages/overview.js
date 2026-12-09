@@ -10,7 +10,7 @@ export async function render(ctx) {
   ctxRef = ctx;
   ctx.el.innerHTML = `
     <div class="page-head">
-      <div><h1>Огляд Minecraft-YouTube</h1><p>Що зараз набирає перегляди: хіти тижня, гарячі ніші та канали, які ростуть.</p></div>
+      <div><h1>Огляд: ${esc(ui.nicheName())}</h1><p>Що зараз набирає перегляди: хіти тижня, гарячі ніші та канали, які ростуть.</p></div>
       <div class="actions"><a class="btn" href="#/analyze">${icon('scan')}Аналіз відео</a><a class="btn btn-primary" href="#/top">${icon('trophy')}Повний топ</a></div>
     </div>
     <div class="page-body" id="ov-body">${ui.loading()}</div>`;

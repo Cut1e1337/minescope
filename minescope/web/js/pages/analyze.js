@@ -361,7 +361,7 @@ function meter(percentile, labels = ['гірше', 'медіана', 'краще
 
 function benchCard(bm, extra = '') {
   if (!bm || !bm.count) return `<section class="card"><div class="card-head"><h3>Порівняння з нішею</h3></div><p class="muted">У базі ще мало відео для порівняння. Онови дані на головній.</p></section>`;
-  const scope = bm.category ? `${bm.category.icon} ${bm.category.label}` : 'усі Minecraft-відео';
+  const scope = bm.category ? `${bm.category.icon} ${bm.category.label}` : `усі відео ніші ${ui.nicheName()}`;
   return `<section class="card">
     <div class="card-head"><h3>Порівняння з нішею<span class="sub">${esc(scope)} · ${full(bm.count)} відео за 30 днів</span></h3></div>
     ${extra}
@@ -433,7 +433,7 @@ function videoHtml(r, streaming, partial) {
 
     <div class="grid g2 section-gap">
       ${benchCard(r.benchmarks, peer ? `<div style="margin-bottom:14px"><div class="row-wrap" style="justify-content:space-between;margin-bottom:6px">
-          <span>Краще за <b>${pct(peer.percentile, 0)}</b> відео ${peer.scope === 'niche' ? 'ніші' : 'Minecraft'} схожого віку</span><span class="muted small">з ${full(peer.peers)} відео</span></div>
+          <span>Краще за <b>${pct(peer.percentile, 0)}</b> відео ${peer.scope === 'niche' ? 'ніші' : esc(ui.nicheName())} схожого віку</span><span class="muted small">з ${full(peer.peers)} відео</span></div>
           ${meter(peer.percentile)}</div>` : '')}
       <section class="card">
         <div class="card-head"><h3>Канал<span class="sub">останні відео: перегляди відносно медіани каналу</span></h3></div>

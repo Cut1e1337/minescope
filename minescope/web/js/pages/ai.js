@@ -40,7 +40,7 @@ export async function render(ctx) {
         <div class="chat-log" id="chat-log"></div>
         <div class="sugs" id="chat-sugs">${SUGGEST.map((s) => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div>
         <form class="chat-input" id="chat-form">
-          <textarea class="input" id="chat-text" rows="1" placeholder="Запитай щось про Minecraft-YouTube… (Enter — надіслати, Shift+Enter — новий рядок)"></textarea>
+          <textarea class="input" id="chat-text" rows="1" placeholder="Запитай щось про нішу ${esc(ui.nicheName())}… (Enter — надіслати, Shift+Enter — новий рядок)"></textarea>
           <button class="btn btn-primary btn-lg" id="chat-send" type="submit" aria-label="Надіслати">${icon('send')}</button>
         </form>
       </section>
@@ -58,7 +58,7 @@ export async function render(ctx) {
     </div>
     <details class="examples section-gap"><summary>Як MineScope «навчає» AI</summary>
       <div class="note-box" style="margin-top:8px">MineScope створює в Ollama власну модель <b>minescope</b> на основі встановленої (наприклад, gemma3:4b).
-        У неї вбудовується роль аналітика Minecraft-YouTube і свіжий конспект бази: топи тижня, ніші, слова, що ростуть, найкраща тривалість і час публікації.
+        У неї вбудовується роль аналітика ніші ${esc(ui.nicheName())} і свіжий конспект бази: топи тижня, ніші, слова, що ростуть, найкраща тривалість і час публікації.
         Після кожного оновлення даних модель перебудовується автоматично (кілька секунд). Під час розмови асистент ще й підтягує з бази відео, що стосуються твого питання.
         Ваги нейромережі при цьому не змінюються, бо справжнє донавчання потребує потужної відеокарти й годин роботи. Для аналітики так навіть краще: знання завжди свіжі.</div>
     </details>
@@ -180,7 +180,7 @@ function drawChat() {
   if (sugs) sugs.classList.toggle('hidden', S.msgs.length > 0);
   if (!S.msgs.length) {
     log.innerHTML = `<div class="empty" style="margin:auto"><div class="big">🤖</div><h3>Привіт! Я MineScope AI</h3>
-      <p>Знаю, що зараз набирає перегляди в Minecraft-YouTube. Обери питання нижче або напиши своє.</p></div>`;
+      <p>Знаю, що зараз набирає перегляди в ніші ${esc(ui.nicheName())}. Обери питання нижче або напиши своє.</p></div>`;
     return;
   }
   log.innerHTML = S.msgs.map((m, i) => msgHtml(m, i)).join('');

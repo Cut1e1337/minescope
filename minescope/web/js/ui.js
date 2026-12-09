@@ -492,3 +492,9 @@ export function bindTableToggles(root) {
     };
   });
 }
+
+// ------------------------------------------------------------------ активна ніша (Minecraft, Roblox, кулінарія…)
+const niche = { key: 'minecraft', name: 'Minecraft', icon: '⛏️' };
+export function setNiche(n) { if (n && n.name) Object.assign(niche, n); }
+export const nicheName = () => niche.name;
+export const nicheIcon = () => niche.icon || '';

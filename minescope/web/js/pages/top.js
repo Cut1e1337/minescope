@@ -45,7 +45,7 @@ export async function render(ctx) {
   const p = S.p;
   ctx.el.innerHTML = `
     <div class="page-head">
-      <div><h1>Топ відео</h1><p>Найкращі Minecraft-відео за період: перегляди, швидкість росту, залученість, віральність.</p></div>
+      <div><h1>Топ відео</h1><p>Найкращі відео ніші ${esc(ui.nicheName())} за період: перегляди, швидкість росту, залученість, віральність.</p></div>
       <div class="actions"><button class="btn" id="top-csv">${icon('download')}Експорт CSV</button></div>
     </div>
     <div class="filters">
@@ -58,7 +58,7 @@ export async function render(ctx) {
     ${catChips(ctx.state.meta, p.cat)}
     <p class="note" id="top-hint" style="margin:0 0 12px">${esc(HINT[p.metric] || '')}</p>
     <section class="card"><div id="top-list">${ui.loading()}</div></section>
-    <p class="note" style="margin-top:12px">Дані — це те, що MineScope зібрав із пошуку YouTube за десятками Minecraft-запитів (різними мовами) і з розділу Shorts. Великі хіти потрапляють у вибірку майже завжди, дрібні відео — не всі.</p>`;
+    <p class="note" style="margin-top:12px">Дані — це те, що MineScope зібрав із пошуку YouTube за десятками запитів ніші (різними мовами) і з розділу Shorts. Великі хіти потрапляють у вибірку майже завжди, дрібні відео — не всі.</p>`;
   bindFilters(ctx.el, (k, v) => {
     S.p[k] = v;
     if (k === 'metric') ctx.el.querySelector('#top-hint').textContent = HINT[v] || '';
