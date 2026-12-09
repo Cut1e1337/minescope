@@ -218,8 +218,10 @@ def niche_categories(profile: dict | None = None) -> dict:
     base = p.get("categories") or "gaming"
     prio = list(CATEGORY_SETS.get(base, GAMING_PRIORITY) if isinstance(base, str) else base)
     extra = p.get("extra_categories") or {}
-    defs = {k: CATEGORIES[k] for k in prio if k in CATEGORIES}
-    defs.update(extra)
+    # власні категорії ніші — першими: вони найцікавіші у фільтрах
+    defs = dict(extra)
+    wanted = set(prio)
+    defs.update({k: v for k, v in CATEGORIES.items() if k in wanted and k not in extra})  # звичний порядок каталогу
     prio = list(extra) + [k for k in prio if k not in extra]
     out = {"defs": defs, "priority": prio, "compiled": {k: _rx(v["re"]) for k, v in defs.items()}}
     _cat_cache[key] = out

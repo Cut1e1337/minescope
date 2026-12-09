@@ -249,7 +249,7 @@ async function boot() {
     state.meta = await api.get('/api/meta');
     ui.setNiche(state.meta.niche);
     const tag = document.querySelector('.brand-text small');
-    if (tag && state.meta.niche) tag.textContent = `${state.meta.niche.icon || ''} ${state.meta.niche.name} · аналітика YouTube`.trim();
+    if (tag && state.meta.niche) tag.textContent = `${state.meta.niche.icon || ''} ${state.meta.niche.name}`.trim();
   } catch {
     state.meta = { categories: [], periods: [], languages: [] };
   }
