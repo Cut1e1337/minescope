@@ -278,8 +278,62 @@ PROFILES: dict[str, dict[str, Any]] = {p["key"]: p for p in (MINECRAFT, ROBLOX, 
 DEFAULT_NICHE = "minecraft"
 
 
+CUSTOM_KEY = "custom"
+
+
+def _clean_list(v) -> list[str]:
+    if isinstance(v, str):
+        v = re.split(r"[\n,]+", v)
+    return [x.strip() for x in (v or []) if isinstance(x, str) and x.strip()][:60]
+
+
+def build_custom(cfg: dict | None) -> dict[str, Any] | None:
+    """Власна ніша з налаштувань: назва, ключові слова, пошукові запити, хештеги, слова-винятки.
+
+    Ключові слова — це ознаки теми: відео, де вони є в назві, тегах чи описі, вважаються «своїми».
+    """
+    cfg = cfg or {}
+    keywords = _clean_list(cfg.get("keywords"))
+    if not keywords:
+        return None
+    queries = _clean_list(cfg.get("queries")) or keywords
+    hashtags = ([h.lstrip("#").replace(" ", "") for h in _clean_list(cfg.get("hashtags"))]
+                or [k.replace(" ", "").lower() for k in keywords[:6]])
+    exclude = _clean_list(cfg.get("exclude"))
+    name = str(cfg.get("name") or keywords[0]).strip()[:60]
+
+    def word(k: str) -> str:
+        # ціле слово/фраза; пробіли між словами — будь-які
+        return r"(?<!\w)" + r"\s*".join(re.escape(w) for w in k.split()) + r"(?!\w)"
+
+    return {
+        "key": CUSTOM_KEY,
+        "name": name,
+        "icon": str(cfg.get("icon") or "✨")[:4],
+        "group": "custom",
+        "categories": cfg.get("categories") if cfg.get("categories") in ("gaming", "generic", "minecraft") else "generic",
+        "match": "|".join(word(k) for k in keywords),
+        "vocab": [],
+        "exclude": "|".join(word(k) for k in exclude) if exclude else "",
+        "queries_core": queries[:4],
+        "queries_niches": queries[4:],
+        "shorts_hashtags": hashtags[:10],
+        "shorts_queries": (keywords[:4] + queries[:6])[:10],
+        "stopwords": " ".join(w.lower() for k in keywords for w in k.split()),
+        "expert": str(cfg.get("description") or "").strip()[:600] or f"усі формати відео в ніші «{name}»",
+    }
+
+
 def get(key: str | None) -> dict[str, Any]:
-    """Профіль за ключем; невідомий ключ — профіль за замовчуванням."""
+    """Профіль за ключем; невідомий ключ (чи порожня власна ніша) — профіль за замовчуванням."""
+    if key == CUSTOM_KEY:
+        try:
+            from .config import get_setting
+            prof = build_custom(get_setting("custom_niche"))
+        except Exception:  # noqa: BLE001
+            prof = None
+        if prof:
+            return prof
     return PROFILES.get(key or "", PROFILES[DEFAULT_NICHE])
 
 
@@ -298,11 +352,14 @@ def active_key() -> str:
 
 
 def active() -> dict[str, Any]:
-    return get(active_key())
+    if _active_cache.get("profile") is None or _active_cache.get("profile_key") != active_key():
+        _active_cache["profile"] = get(active_key())
+        _active_cache["profile_key"] = active_key()
+    return _active_cache["profile"]
 
 
 def invalidate() -> None:
-    _active_cache["key"] = None
+    _active_cache.update(key=None, profile=None, profile_key=None)
 
 
 def compile_match(profile: dict) -> re.Pattern:
@@ -310,5 +367,7 @@ def compile_match(profile: dict) -> re.Pattern:
 
 
 def profiles_meta() -> list[dict]:
-    """Короткий список профілів для інтерфейсу."""
-    return [{"key": p["key"], "name": p["name"], "icon": p.get("icon", ""), "group": p.get("group", "")} for p in PROFILES.values()]
+    """Короткий список профілів для інтерфейсу (разом із «Своя ніша»)."""
+    out = [{"key": p["key"], "name": p["name"], "icon": p.get("icon", ""), "group": p.get("group", "")} for p in PROFILES.values()]
+    out.append({"key": CUSTOM_KEY, "name": "Своя ніша", "icon": "✨", "group": "custom"})
+    return out

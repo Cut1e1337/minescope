@@ -29,7 +29,9 @@ SHORTS_HASHTAGS = _MC["shorts_hashtags"]
 SHORTS_QUERIES = _MC["shorts_queries"]
 
 DEFAULT_SETTINGS: dict = {
-    "niche": DEFAULT_NICHE,      # активний профіль ніші (niches.PROFILES)
+    "niche": DEFAULT_NICHE,      # активний профіль ніші (niches.PROFILES або "custom")
+    # власна ніша: {"name", "keywords", "queries", "hashtags", "exclude", "description", "categories"}
+    "custom_niche": {},
     "youtube_api_key": "",
     "ollama_url": "http://127.0.0.1:11434",
     "base_model": "",            # порожньо = вибрати автоматично
@@ -82,7 +84,7 @@ def save_settings(values: dict) -> dict:
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (k, json.dumps(v, ensure_ascii=False)),
             )
-    if "niche" in values:
+    if "niche" in values or "custom_niche" in values:
         from . import niches
         niches.invalidate()
     return get_settings()
