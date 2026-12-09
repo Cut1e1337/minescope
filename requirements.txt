@@ -1,0 +1,12 @@
+# MineScope — залежності Python (перевірено на Python 3.12, Windows 11).
+# Встановлюються автоматично при першому запуску start.bat.
+# FastAPI/pydantic навмисно не використовуються: Smart App Control у Windows блокує бінарник pydantic-core.
+
+starlette>=0.40          # веб-сервер (API + інтерфейс)
+uvicorn>=0.30
+python-multipart>=0.0.9  # завантаження відеофайлів
+httpx>=0.27              # запити до Ollama і YouTube Data API
+yt-dlp[default]>=2025.1  # дані YouTube без ключа API (оновлюється автоматично)
+pillow>=10.0             # аналіз прев'ю і кадрів
+numpy>=1.26
+faster-whisper>=1.1      # локальне розпізнавання мови з відео
