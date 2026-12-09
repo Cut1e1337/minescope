@@ -4,12 +4,30 @@ from __future__ import annotations
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 
 from . import db, niches, youtube
 from .config import get_settings
 from .jobs import Cancelled, Job
 
 log = logging.getLogger("minescope.collector")
+
+@contextmanager
+def _pool(workers: int):
+    """Пул потоків, який при скасуванні чи помилці не чекає решти запитів у черзі.
+
+    Звичайний `with ThreadPoolExecutor()` на виході чекає всі поставлені задачі — тож «Скасувати»
+    спрацьовувало лише після десятків запитів до YouTube.
+    """
+    ex = ThreadPoolExecutor(max_workers=workers)
+    try:
+        yield ex
+    except BaseException:
+        ex.shutdown(wait=False, cancel_futures=True)
+        raise
+    else:
+        ex.shutdown(wait=True)
+
 
 DEPTHS = {
     "quick": {"periods": ["day", "week", "month"], "niches": False, "limit": 40, "shorts": 30, "enrich": 120, "channels": 30, "shorts_music": 150},
@@ -85,7 +103,7 @@ def run_collect(job: Job, depth: str | None = None) -> dict:
         return youtube.search(q, p, cfg["limit"])
 
     try:
-        with ThreadPoolExecutor(max_workers=4) as ex:
+        with _pool(4) as ex:
             futs = {ex.submit(do_search, q, p): (q, p) for q, p in tasks}
             for f in as_completed(futs):
                 q, p = futs[f]
@@ -188,7 +206,7 @@ def _enrich_ytdlp(job: Job, limit: int) -> None:
         return
     job.update(46, f"Дозбираю деталі відео (лайки, підписники)… 0/{len(ids)}", f"Деталі для {len(ids)} відео")
     done = fails = 0
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with _pool(6) as ex:
         futs = {ex.submit(youtube.video_details, vid): vid for vid in ids}
         for f in as_completed(futs):
             done += 1
@@ -228,7 +246,7 @@ def _enrich_channels(job: Job, limit: int) -> None:
         return
     job.update(87, f"Оновлюю канали… 0/{len(rows)}")
     done = 0
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with _pool(6) as ex:
         futs = {ex.submit(youtube.channel_info, r["id"], 30): r["id"] for r in rows}
         for f in as_completed(futs):
             done += 1
@@ -305,7 +323,7 @@ def _enrich_shorts_music(job: Job, limit: int) -> None:
         return
     job.update(88, f"Визначаю треки в Shorts… 0/{len(ids)}", f"Треки для {len(ids)} Shorts")
     done = ok = 0
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with _pool(6) as ex:
         futs = {ex.submit(youtube.video_details, vid): vid for vid in ids}
         for f in as_completed(futs):
             done += 1
