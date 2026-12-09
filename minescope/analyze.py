@@ -5,7 +5,6 @@ import base64
 import io
 import logging
 import re
-import shutil
 import statistics
 import time
 from collections import Counter, defaultdict
@@ -156,7 +155,6 @@ def analyze_link(job: Job, aid: str, text: str) -> dict:
 
 
 def analyze_video(job: Job, aid: str, video_id: str) -> dict:
-    s = get_settings()
     job.update(5, "Отримую дані відео з YouTube…")
     n = youtube.video_details(video_id)
     raw = n.pop("_raw", {}) or {}

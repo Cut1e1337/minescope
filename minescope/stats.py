@@ -765,7 +765,6 @@ def _fmt_n(n) -> str:
 
 
 def digest(max_chars: int = 16000) -> str:
-    now = db.now()
     total = db.scalar("SELECT COUNT(*) FROM videos WHERE is_mc = 1", (), 0)
     if not total:
         return "Бази даних ще немає — користувач має натиснути «Оновити дані»."
