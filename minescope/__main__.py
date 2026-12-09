@@ -92,7 +92,7 @@ def main():
     port = _free_port(HOST, args.port)
     url = f"http://127.0.0.1:{port}"
     print("=" * 60)
-    print(f"  MineScope {__version__} — аналітика Minecraft-YouTube")
+    print(f"  MineScope {__version__} — аналітика YouTube-ніш")
     print(f"  Адреса: {url}")
     print("  Не закривай це вікно, поки користуєшся програмою.")
     print("=" * 60)

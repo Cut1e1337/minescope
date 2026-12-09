@@ -9,7 +9,7 @@ import time
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from . import db
+from . import db, niches
 from .classify import LANG_LABELS, category_def, title_features, tokenize, track_key
 from .youtube import PERIODS
 
@@ -552,7 +552,7 @@ def music(period="month", lang="all", fmt="all", limit=50) -> dict:
     for i, s in enumerate(songs_out):
         s["rank"] = i + 1
 
-    # треки з описів (у всіх Minecraft-відео за період)
+    # треки з описів (у всіх відео ніші за період)
     where2, params2 = _filters(period, None, fmt, lang)
     rows_ = db.rows(
         f"SELECT v.id, v.title, v.view_count, v.music, v.is_short, v.channel_title FROM videos v "
@@ -769,7 +769,7 @@ def digest(max_chars: int = 16000) -> str:
     total = db.scalar("SELECT COUNT(*) FROM videos WHERE is_mc = 1", (), 0)
     if not total:
         return "Бази даних ще немає — користувач має натиснути «Оновити дані»."
-    lines = [f"Дата: {datetime.now().strftime('%d.%m.%Y')}. У базі {total} Minecraft-відео і "
+    lines = [f"Дата: {datetime.now().strftime('%d.%m.%Y')}. У базі {total} відео ніші {niches.active()['name']} і "
              f"{db.scalar('SELECT COUNT(DISTINCT channel_id) FROM videos WHERE is_mc = 1', (), 0)} каналів."]
     tw = top_videos("week", "views", "all", "long", "all", "", 25, 0)["items"]
     if tw:
@@ -915,7 +915,7 @@ def _song_key(t: str) -> str:
 
 
 def shorts_tracks(period: str = "week", lang: str = "all", limit: int = 100) -> dict:
-    """Які треки (звук) найчастіше стоять у Minecraft-Shorts за період і скільки ці Shorts набирають."""
+    """Які треки (звук) найчастіше стоять у Shorts ніші за період і скільки ці Shorts набирають."""
     now = db.now()
     where, params = _filters(period, None, "short", lang)
     rows_ = db.rows(
