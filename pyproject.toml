@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minescope"
+dynamic = ["version"]
+description = "Free, fully local YouTube niche analytics: top videos, channels, trends, Shorts music, video analysis and local AI (Ollama)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Cut1e1337" }, { name = "Claude (Anthropic)" }]
+keywords = ["youtube", "analytics", "yt-dlp", "ollama", "whisper", "youtube-shorts", "creators"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Environment :: Web Environment",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = [
+    "starlette>=0.40",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "yt-dlp[default]>=2025.1",
+    "pillow>=10.0",
+    "numpy>=1.26",
+    "faster-whisper>=1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/Cut1e1337/minescope"
+Issues = "https://github.com/Cut1e1337/minescope/issues"
+
+[project.scripts]
+minescope = "minescope.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "minescope.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["minescope*"]
+
+[tool.setuptools.package-data]
+minescope = ["web/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E731", "E741"]
