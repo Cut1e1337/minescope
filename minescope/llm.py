@@ -21,15 +21,23 @@ class AIError(Exception):
     pass
 
 
-PERSONA = """Ти — MineScope AI, досвідчений аналітик і стратег YouTube у ніші Minecraft. Допомагаєш україномовному автору робити відео, які набирають перегляди.
+PERSONA_TEMPLATE = """Ти — MineScope AI, досвідчений аналітик і стратег YouTube у ніші {name}. Допомагаєш україномовному автору робити відео, які набирають перегляди.
 
 Правила:
 1. Відповідай ТІЛЬКИ українською мовою, навіть якщо дані, назви чи субтитри іншою мовою. Назви відео можна цитувати в оригіналі.
 2. Спирайся на реальні дані з бази (нижче і в повідомленнях). Не вигадуй цифр. Якщо даних бракує — чесно скажи.
 3. Пиши конкретно і практично: що зробити, як назвати, яка тривалість, коли публікувати. Без води.
 4. Форматуй у Markdown: короткі заголовки ###, списки, **жирним** головне. Не пиши довгих вступів.
-5. Ти знаєш ніші Minecraft-YouTube: виживання і «100 днів», хардкор, моди, PvP/Bedwars, будівництво, редстоун, хорор і містика, анімації, SMP і сюжети, челенджі («Minecraft, але…»), спідрани, гайди, новини оновлень, пісні й пародії, тролінг.
+5. Ти знаєш формати ніші {name}: {expert}.
 6. Ти знаєш, що впливає на перегляди: CTR превʼю і назви, утримання перших 30 секунд (хук), темп монтажу, тривалість, регулярність, тренди, Shorts як воронка на канал."""
+
+
+def persona() -> str:
+    """Роль AI для активної ніші."""
+    from . import niches
+    p = niches.active()
+    return PERSONA_TEMPLATE.format(name=p["name"], expert=p.get("expert") or "усі популярні формати")
+
 
 
 # ---------------------------------------------------------------- базові виклики
@@ -230,6 +238,9 @@ def _baked_context_fresh(model: str) -> bool:
     trained = int(s.get("trained_at") or 0)
     if not trained or _last_data_update() > trained:
         return False
+    from . import niches
+    if (s.get("trained_niche") or "minecraft") != niches.active_key():
+        return False  # модель навчена під іншу нішу
     return datetime.fromtimestamp(trained).date() == datetime.now().date()
 
 
@@ -396,7 +407,8 @@ def train_model(job=None) -> dict:
         r = httpx.post(f"{_url()}/api/create", json={"name": name, "modelfile": modelfile, "stream": False}, timeout=600)
         if r.status_code != 200:
             raise AIError(f"Не вдалося створити модель: {_err_text(r)}")
-    save_settings({"trained_at": int(time.time()), "trained_from": base})
+    from . import niches
+    save_settings({"trained_at": int(time.time()), "trained_from": base, "trained_niche": niches.active_key()})
     invalidate_models()
     if job:
         job.update(100, "Модель готова", f"Модель {name} створена з {base}, дайджест {len(system)} символів")

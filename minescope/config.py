@@ -74,7 +74,7 @@ def get_setting(key: str, default=None):
 
 def save_settings(values: dict) -> dict:
     db = _db()
-    allowed = set(DEFAULT_SETTINGS) | {"last_ytdlp_update", "trained_at", "trained_from"}
+    allowed = set(DEFAULT_SETTINGS) | {"last_ytdlp_update", "trained_at", "trained_from", "trained_niche"}
     with db.conn() as c:
         for k, v in values.items():
             if k not in allowed:
