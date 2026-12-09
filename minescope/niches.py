@@ -172,7 +172,109 @@ GAMING: dict[str, Any] = {
     "expert": "огляди і новини ігор, летсплеї і проходження, хорор-ігри, інді, мобільні ігри, спідрани, смішні моменти, гайди, топи і рейтинги",
 }
 
-PROFILES: dict[str, dict[str, Any]] = {p["key"]: p for p in (MINECRAFT, ROBLOX, FORTNITE, GTA, GAMING)}
+# ---------------------------------------------------------------- неігрові ніші
+
+_NOT_FOR_KIDS_MUSIC = r"nursery|детские песни|дитячі пісні|cocomelon|\bfull movie\b|\bofficial (music )?video\b.*\b(ft|feat)\b"
+
+COOKING: dict[str, Any] = {
+    "key": "cooking",
+    "name": "Кулінарія",
+    "icon": "🍳",
+    "group": "lifestyle",
+    "categories": "generic",
+    "match": r"recipe|cooking|\bcook(s|ed)?\b|baking|\bbake[ds]?\b|рецепт|кулінар|кулинар|готуєм|готуємо|готовим|готовлю|готую"
+             r"|выпечк|випічк|\bчиз|\bfood\b|\bчеф\b|\bchef\b|\bmukbang|мукбанг|\basmr\s*cooking",
+    "vocab": [r"\bdinner\b|вечер[яі]|ужин", r"\bbreakfast\b|сніданок|завтрак", r"\bcake\b|\bторт", r"\bpasta\b|паст[аи]",
+              r"\bsoup\b|\bсуп\b|борщ", r"\bmeat\b|м[ʼ']?ясо|мясо", r"\bchicken\b|курк|курица", r"\bdough\b|тісто|тесто",
+              r"\boven\b|духовк", r"air\s?fryer|аерогрил|аэрогрил", r"\bdessert|десерт", r"\bsalad\b|салат"],
+    "exclude": _OTHER_GAMES + r"|" + _NOT_FOR_KIDS_MUSIC,
+    "extra_categories": {
+        "recipes": {"label": "Рецепти", "icon": "📖", "color": "#f97316",
+                    "re": [r"recipe", r"рецепт", r"how\s*to\s*(make|cook)", r"як\s*(приготувати|зробити)", r"как\s*(приготовить|сделать)"]},
+        "baking": {"label": "Випічка і десерти", "icon": "🧁", "color": "#f472b6",
+                   "re": [r"bak(e|ing)", r"випіч", r"выпеч", r"\bcakes?\b", r"\bторт", r"dessert", r"десерт", r"\bbread\b", r"хліб", r"хлеб", r"cookies?"]},
+        "street_food": {"label": "Стріт-фуд і ресторани", "icon": "🌮", "color": "#eab308",
+                        "re": [r"street\s*food", r"стріт[\s-]?фуд", r"уличн\w*\s*ед", r"restaurant", r"ресторан", r"\bmukbang", r"мукбанг",
+                               r"\btrying\b", r"food\s*tour", r"fast\s*food", r"\bmcdonald"]},
+        "quick": {"label": "Швидко і просто", "icon": "⏱️", "color": "#22c55e",
+                  "re": [r"\b\d+\s*(min|minutes|хв|хвилин|минут)\b", r"\beasy\b", r"\bquick\b", r"швидк", r"быстр", r"простий", r"простой",
+                         r"\b3\s*ingredients?\b", r"\bлінив", r"\bленив", r"air\s?fryer", r"аерогрил", r"аэрогрил"]},
+    },
+    "queries_core": ["recipe", "cooking", "рецепт", "рецепти українською"],
+    "queries_niches": ["easy recipes", "dinner recipe", "baking", "cake recipe", "street food", "air fryer recipes",
+                       "healthy recipes", "mukbang", "простий рецепт", "що приготувати на вечерю", "рецепт торта",
+                       "быстрый рецепт", "что приготовить на ужин"],
+    "shorts_hashtags": ["recipe", "cooking", "food", "рецепт", "baking", "foodshorts"],
+    "shorts_queries": ["recipe", "cooking shorts", "easy recipe", "рецепт", "food hack", "street food"],
+    "stopwords": "recipe recipes cooking cook food рецепт рецепти рецепты готуємо готовим",
+    "expert": "рецепти і швидкі страви, випічка і десерти, здорове харчування, стріт-фуд і огляди закладів, мукбанги, кулінарні лайфхаки, челенджі",
+}
+
+TECH: dict[str, Any] = {
+    "key": "tech",
+    "name": "Техніка і гаджети",
+    "icon": "📱",
+    "group": "lifestyle",
+    "categories": "generic",
+    "match": r"\btech\b|iphone|айфон|android|андроїд|андроид|samsung|самсунг|smartphone|смартфон|laptop|ноутбук|гаджет|gadget"
+             r"|\bgpu\b|\brtx\s?\d|\bcpu\b|процесор|процессор|\bpc\s?build|збірка\s?пк|сборка\s?пк|macbook|ipad|pixel\s?\d|xiaomi|сяоми",
+    "vocab": [r"\bapple\b|еппл|эпл", r"\bbattery\b|батаре|акумулятор|аккумулятор", r"\bcamera\b|камер", r"\bspecs?\b|характеристик",
+              r"\bbenchmark|бенчмарк|тест\s?продуктив", r"\bchip\b|\bчип\b", r"\bai\b|нейромереж|нейросет|chatgpt", r"\bunbox|розпаков|распаков",
+              r"\bwindows\b|\bmacos\b|\bios\b", r"\bheadphones?\b|навушник|наушник", r"\bmonitor\b|монітор|монитор"],
+    "exclude": _NOT_FOR_KIDS_MUSIC,
+    "extra_categories": {
+        "phones": {"label": "Смартфони", "icon": "📱", "color": "#3b82f6",
+                   "re": [r"iphone", r"айфон", r"android", r"андро", r"smartphone", r"смартфон", r"samsung", r"galaxy", r"pixel", r"xiaomi", r"сяоми"]},
+        "pc": {"label": "ПК і комплектуючі", "icon": "🖥️", "color": "#a855f7",
+               "re": [r"\bpc\b", r"\bпк\b", r"\bgpu\b", r"\brtx\b", r"\bcpu\b", r"процесор", r"процессор", r"відеокарт", r"видеокарт",
+                      r"\bbuild\b", r"збірк", r"сборк", r"laptop", r"ноутбук", r"macbook"]},
+        "ai_tools": {"label": "AI і софт", "icon": "🤖", "color": "#14b8a6",
+                     "re": [r"\bai\b", r"нейромереж", r"нейросет", r"chatgpt", r"\bgpt\b", r"claude", r"gemini", r"\bapps?\b", r"застосунк",
+                            r"приложени", r"\bsoftware\b", r"windows", r"macos", r"\bios\s*\d"]},
+    },
+    "queries_core": ["tech review", "smartphone review", "огляд смартфона", "обзор смартфона"],
+    "queries_niches": ["iphone review", "android phone review", "best budget phone", "pc build", "gaming laptop review",
+                       "rtx review", "ai tools", "tech news", "unboxing", "apple event", "огляд ноутбука", "збірка пк",
+                       "сборка пк", "обзор iphone"],
+    "shorts_hashtags": ["tech", "techshorts", "iphone", "gadgets", "smartphone", "техника"],
+    "shorts_queries": ["tech", "tech shorts", "iphone tips", "gadget", "pc setup", "смартфон"],
+    "stopwords": "tech review обзор огляд",
+    "expert": "огляди смартфонів і ноутбуків, збірки ПК і комплектуючі, порівняння, розпаковки, AI-інструменти і софт, новини техніки, лайфхаки",
+}
+
+FITNESS: dict[str, Any] = {
+    "key": "fitness",
+    "name": "Фітнес і спорт",
+    "icon": "💪",
+    "group": "lifestyle",
+    "categories": "generic",
+    "match": r"workout|fitness|фітнес|фитнес|\bgym\b|спортзал|тренуван|тренировк|exercis|вправ[аиу]|упражнени|calisthenics"
+             r"|бодибилд|бодібілд|bodybuild|\bабс\b|\babs\b|\bcardio\b|кардіо|кардио|\bsquats?\b|присідан|приседани|push[\s-]?ups?|віджиман|отжимани",
+    "vocab": [r"\bmuscles?\b|м[ʼ']?яз|мышц", r"\bprotein\b|протеїн|протеин", r"\bdiet\b|дієт|диет", r"\bweight\b|вага|вес\b",
+              r"\bfat\b|жир", r"\bcalories?\b|калорі|калори", r"\bbench\b|жим", r"\bdeadlift|станов", r"\bstretch|розтяжк|растяжк",
+              r"\byoga\b|йог"],
+    "exclude": _OTHER_GAMES + r"|" + _NOT_FOR_KIDS_MUSIC,
+    "extra_categories": {
+        "home_workout": {"label": "Тренування вдома", "icon": "🏠", "color": "#22c55e",
+                         "re": [r"home\s*workout", r"at\s*home", r"вдома", r"дома\b", r"no\s*equipment", r"без\s*інвентар", r"без\s*инвентар",
+                                r"\b\d+\s*(min|minutes|хв|минут)\b"]},
+        "nutrition": {"label": "Харчування", "icon": "🥗", "color": "#eab308",
+                      "re": [r"\bdiet", r"дієт", r"диет", r"nutrition", r"харчуван", r"питани", r"protein", r"протеїн", r"протеин", r"calor", r"калор",
+                             r"what\s*i\s*eat"]},
+        "transformation": {"label": "Трансформації", "icon": "🔥", "color": "#ef4444",
+                           "re": [r"transformation", r"трансформац", r"before\s*(and|&)\s*after", r"до\s*і\s*після", r"до\s*и\s*после",
+                                  r"\blost\s*\d+", r"схуд", r"похуд", r"\b\d+\s*days?\b", r"\b\d+\s*днів\b", r"\b\d+\s*дней\b"]},
+    },
+    "queries_core": ["workout", "fitness", "тренування", "тренировка"],
+    "queries_niches": ["home workout", "gym workout", "abs workout", "fat loss", "muscle gain", "calisthenics",
+                       "fitness transformation", "what i eat in a day", "yoga", "тренування вдома", "тренировка дома", "похудение"],
+    "shorts_hashtags": ["fitness", "gym", "workout", "gymtok", "фітнес", "тренировка"],
+    "shorts_queries": ["fitness", "gym shorts", "workout tips", "gym motivation", "тренування", "тренировка"],
+    "stopwords": "workout fitness gym тренування тренировка фітнес фитнес",
+    "expert": "тренування вдома і в залі, схуднення і набір маси, харчування, трансформації «до і після», калістеніка, йога, мотивація і поради",
+}
+
+PROFILES: dict[str, dict[str, Any]] = {p["key"]: p for p in (MINECRAFT, ROBLOX, FORTNITE, GTA, GAMING, COOKING, TECH, FITNESS)}
 DEFAULT_NICHE = "minecraft"
 
 
