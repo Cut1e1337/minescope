@@ -1,0 +1,23 @@
+name: Нова ніша / Niche profile request
+description: Запропонуй вбудований профіль для теми / Suggest a built-in niche profile
+labels: [niche]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Тема / Topic
+      placeholder: напр. Brawl Stars, шахи, авто
+    validations:
+      required: true
+  - type: textarea
+    id: keywords
+    attributes:
+      label: Ключові слова і запити / Keywords and search queries
+      description: Слова, за якими видно, що відео з цієї теми, і що шукати на YouTube (різними мовами)
+    validations:
+      required: true
+  - type: textarea
+    id: formats
+    attributes:
+      label: Популярні формати / Popular formats
+      description: Які типи відео є в ніші (огляди, челенджі, гайди…) — з цього будуються категорії

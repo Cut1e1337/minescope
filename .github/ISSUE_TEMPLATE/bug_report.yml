@@ -1,0 +1,27 @@
+name: Помилка / Bug report
+description: Щось працює не так / Something doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що сталося / What happened
+      description: Що ти робив, що очікував і що побачив / Steps, expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: niche
+    attributes:
+      label: Ніша / Niche
+      placeholder: Minecraft, Roblox, своя ніша «…»
+  - type: input
+    id: env
+    attributes:
+      label: Система / Environment
+      placeholder: Windows 11, Python 3.12, MineScope 1.1.0
+  - type: textarea
+    id: log
+    attributes:
+      label: Журнал / Log
+      description: Останні рядки з data/minescope.log (без ключа API!) / Last lines of data/minescope.log (no API key!)
+      render: text
