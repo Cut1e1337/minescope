@@ -185,12 +185,21 @@ def api_status(req, body):
         "ytdlp": _ytdlp_version(),
         "api_key": bool((s.get("youtube_api_key") or "").strip()),
         "auto_update_hours": s.get("auto_update_hours"),
+        "niche": _niche_brief(),
+        "niche_job": (lambda j: j.to_dict(with_result=False) if j else None)(jobs.latest("niche")),
     }
+
+
+def _niche_brief() -> dict:
+    p = niches.active()
+    return {"key": niches.active_key(), "name": p["name"], "icon": p.get("icon", ""), "group": p.get("group", "")}
 
 
 @api("/api/meta")
 def api_meta(req, body):
     return {
+        "niche": _niche_brief(),
+        "niches": niches.profiles_meta(),
         "categories": categories_meta(),
         "periods": [{"key": k, "label": v["label"]} for k, v in youtube.PERIODS.items()],
         "languages": [{"key": k, "label": LANG_LABELS[k]} for k in ("uk", "ru", "en", "es", "pt")] + [{"key": "other", "label": "Інші"}],
