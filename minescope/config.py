@@ -20,48 +20,16 @@ for _d in (DATA_DIR, UPLOAD_DIR, MEDIA_DIR, MODELS_DIR):
 HOST = os.environ.get("MINESCOPE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MINESCOPE_PORT", "8777"))
 
-# Пошукові запити: (запит, мітка). Пошук завжди сортується за переглядами.
-QUERIES_CORE = [
-    "minecraft",
-    "майнкрафт",
-    "minecraft animation",
-    "minecraft song",
-]
-QUERIES_NICHES = [
-    "minecraft survival",
-    "minecraft 100 days",
-    "minecraft hardcore",
-    "minecraft mods",
-    "minecraft pvp",
-    "minecraft bedwars",
-    "minecraft build",
-    "minecraft redstone",
-    "minecraft horror",
-    "minecraft challenge",
-    "minecraft manhunt",
-    "minecraft speedrun",
-    "minecraft smp",
-    "minecraft update",
-    "minecraft tutorial",
-    "minecraft parody",
-    "minecraft troll",
-    "майнкрафт выживание",
-    "майнкрафт виживання",
-    "майнкрафт моды",
-    "майнкрафт українською",
-    "майнкрафт хоррор",
-    "майнкрафт анимация",
-    "майнкрафт песня",
-]
-SHORTS_HASHTAGS = ["minecraft", "майнкрафт", "minecraftshorts", "minecraftmemes", "minecraftanimation", "mcpe", "minecraftfunny"]
-# пошук Shorts: свіжі (тиждень і місяць), за переглядами — основа для топу треків у Shorts
-SHORTS_QUERIES = [
-    "minecraft", "майнкрафт", "minecraft shorts", "minecraft meme", "minecraft funny", "minecraft vs", "minecraft experiment",
-    "minecraft animation", "minecraft logic", "minecraft build hack", "minecraft edit", "minecraft trend", "minecraft parkour",
-    "майнкрафт мем", "майнкрафт приколы", "майнкрафт шортс", "minecraft maizen", "minecraft monster school",
-]
+# Запити профілю Minecraft — залишені для сумісності; збір бере їх з активного профілю (niches.py)
+from .niches import DEFAULT_NICHE, MINECRAFT as _MC  # noqa: E402
+
+QUERIES_CORE = _MC["queries_core"]
+QUERIES_NICHES = _MC["queries_niches"]
+SHORTS_HASHTAGS = _MC["shorts_hashtags"]
+SHORTS_QUERIES = _MC["shorts_queries"]
 
 DEFAULT_SETTINGS: dict = {
+    "niche": DEFAULT_NICHE,      # активний профіль ніші (niches.PROFILES)
     "youtube_api_key": "",
     "ollama_url": "http://127.0.0.1:11434",
     "base_model": "",            # порожньо = вибрати автоматично
